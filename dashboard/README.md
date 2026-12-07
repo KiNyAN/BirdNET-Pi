@@ -1,0 +1,81 @@
+# BirdNET-Pi dashboard
+
+A configurable, large-screen dashboard for BirdNET-Pi, meant for a monitor or TV
+on the local network (for example a second Raspberry Pi in kiosk mode).
+
+Open it at **`https://<your-pi>/dashboard/`** (keep the trailing slash).
+
+It is a static React app: the built files in `homepage/dashboard/` are served by
+Caddy like the rest of the web UI, so the Pi does not need Node.js and no extra
+service runs. All rendering happens in the viewing browser.
+
+## Panels
+
+Latest bird (photo, confidence, play clip) · overview tiles · activity per hour ·
+species of the day · recent detections · live spectrogram · live audio.
+A date picker in the top bar shows any earlier day.
+
+## Settings
+
+Click the ⚙ button (or press `s`) to choose and reorder panels, refresh interval,
+minimum confidence, text size, theme, language (Danish/English) and bird images.
+Settings are stored in the browser. *Copy URL with these settings* gives a link
+that reproduces the layout on another screen.
+
+URL parameters override stored settings:
+
+| Parameter  | Example                         | Meaning                                        |
+|------------|---------------------------------|------------------------------------------------|
+| `widgets`  | `latest,stats,species,recent`   | Panels in order: `latest`, `stats`, `hourly`, `species`, `recent`, `spectrogram`, `audio` |
+| `refresh`  | `30`                            | Seconds between updates (5–3600)               |
+| `minconf`  | `0.6`                           | Only show detections at or above this          |
+| `theme`    | `light`                         | `dark` (default) or `light`                    |
+| `scale`    | `1.5`                           | Text size multiplier                           |
+| `lang`     | `en`                            | `da` (default) or `en`                         |
+| `images`   | `0`                             | Hide bird photos                               |
+| `recent`   | `20`                            | Rows in *Recent detections*                    |
+| `api`      | `https://fugle-pi.local`        | Fetch data from another host                   |
+| `settings` | `0`                             | Hide the ⚙ button (press `s` to open anyway)   |
+
+## JSON API used by the dashboard
+
+All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
+`date` defaults to today (`YYYY-MM-DD`), `min_confidence` to 0.
+
+- `/api/v1/summary` – today's counts, totals and the latest detection
+- `/api/v1/detections?date=&limit=&offset=&min_confidence=&species=<Sci name>`
+- `/api/v1/species?date=&min_confidence=` – per-species count, max confidence, first/last time
+- `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
+- `/api/v1/image/<Sci name>` – bird photo (existing endpoint)
+
+## Development
+
+```sh
+cd dashboard
+npm install
+BIRDNET_URL=https://fugle-pi.local npm run dev   # proxies API calls to the Pi
+npm run build                                    # writes ../homepage/dashboard
+```
+
+Commit the rebuilt `homepage/dashboard/` together with source changes.
+
+## Kiosk on a second Raspberry Pi
+
+On Raspberry Pi OS with desktop, autostart Chromium in kiosk mode, e.g. in
+`~/.config/labwc/autostart`:
+
+```sh
+chromium-browser --kiosk --noerrdialogs --disable-infobars \
+  --autoplay-policy=no-user-gesture-required \
+  "https://fugle-pi.local/dashboard/?settings=0&scale=1.4" &
+```
+
+If the BirdNET-Pi Caddyfile uses `tls internal`, the kiosk must trust Caddy's
+local root certificate. Copy it from the BirdNET-Pi
+(`/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt`) and import it
+into Chromium's store on the kiosk:
+
+```sh
+sudo apt install libnss3-tools
+certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "BirdNET-Pi Caddy" -i root.crt
+```

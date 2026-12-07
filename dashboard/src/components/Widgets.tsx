@@ -137,8 +137,10 @@ export function RecentWidget({ api, s, detections, now }: Common & { detections:
             <li key={`${d.date}-${d.time}-${d.file_name}`}>
               <ClipButton src={api.url(d.clip_url)} playLabel={s.play} stopLabel={s.stop} />
               <span className="name">{d.common_name}</span>
-              <span className="muted">{pct(d.confidence)}</span>
-              <span className="muted when">{timeAgo(d.date, d.time, now, s)}</span>
+              <span className="recent-meta">
+                <span className="muted conf">{pct(d.confidence)}</span>
+                <span className="muted when">{timeAgo(d.date, d.time, now, s)}</span>
+              </span>
             </li>
           ))}
         </ul>

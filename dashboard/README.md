@@ -9,6 +9,13 @@ It is a static React app: the built files in `homepage/dashboard/` are served by
 Caddy like the rest of the web UI, so the Pi does not need Node.js and no extra
 service runs. All rendering happens in the viewing browser.
 
+## Phones and tablets
+
+The layout is responsive: it works on a TV/monitor, an iPad in landscape or
+portrait and an iPhone (portrait and landscape), with touch-sized buttons and
+safe-area padding for notched screens. On iOS you can use *Share → Add to Home
+Screen* to open it full-screen like an app.
+
 ## Panels
 
 Latest bird (photo, confidence, play clip) · overview tiles · activity per hour ·

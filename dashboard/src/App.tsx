@@ -35,6 +35,7 @@ export function App() {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.style.fontSize = `${settings.scale * 16}px`;
     document.documentElement.lang = settings.lang;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'light' ? '#f3f5f1' : '#0f1412');
   }, [settings.theme, settings.scale, settings.lang]);
 
   const summary = usePolling(() => api.summary(), refresh, [api]);

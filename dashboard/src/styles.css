@@ -1,0 +1,185 @@
+:root {
+  --bg: #0f1412;
+  --panel: #18201c;
+  --panel-2: #212b26;
+  --text: #eef3ef;
+  --muted: #9aa8a0;
+  --accent: #7cc48a;
+  --accent-2: #e9c46a;
+  --bad: #e76f51;
+  --radius: 0.9rem;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f3f5f1;
+  --panel: #ffffff;
+  --panel-2: #eef1ec;
+  --text: #1c2420;
+  --muted: #5e6b64;
+  --accent: #2f8f46;
+  --accent-2: #b7791f;
+  --bad: #c0392b;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { margin: 0; min-height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.35;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+
+.app {
+  padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+html { -webkit-text-size-adjust: 100%; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.title { display: flex; align-items: center; gap: 0.6rem; }
+.title h1 { margin: 0; font-size: 1.6rem; font-weight: 650; }
+.controls { display: flex; align-items: center; gap: 0.6rem; }
+.clock { font-size: 1.6rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.gear { font-size: 1.2rem; line-height: 1; }
+
+.dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; display: inline-block; }
+.dot.good { background: var(--accent); box-shadow: 0 0 0.5rem var(--accent); }
+.dot.bad { background: var(--bad); }
+
+.banner { background: var(--bad); color: #fff; padding: 0.5rem 0.9rem; border-radius: var(--radius); margin-bottom: 1rem; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.panel { background: var(--panel); border-radius: var(--radius); padding: 1rem 1.1rem; min-width: 0; }
+.panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.panel.latest, .panel.species { grid-column: span 2; }
+@media (max-width: 48rem) { .panel.latest, .panel.species { grid-column: auto; } }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.8rem; }
+.sci { color: var(--muted); font-style: italic; }
+
+.hero { display: flex; gap: 1.25rem; align-items: center; }
+.hero-img { width: 14rem; height: 14rem; object-fit: cover; border-radius: var(--radius); flex-shrink: 0; }
+.hero-name { font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
+.hero-meta { margin: 0.5rem 0 0.9rem; font-size: 1.1rem; }
+.hero-text .clip { font-size: 1.3rem; padding: 0.4rem 1rem; }
+
+.placeholder { display: grid; place-items: center; background: var(--panel-2); font-size: 2rem; }
+
+.panel { container-type: inline-size; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+@container (min-width: 34rem) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tile { background: var(--panel-2); border-radius: 0.7rem; padding: 0.75rem; }
+.tile-value { font-size: 2.2rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tile-label { color: var(--muted); font-size: 0.85rem; }
+
+.bars { width: 100%; height: auto; display: block; }
+.bar { fill: var(--accent); opacity: 0.75; }
+.bar.now { fill: var(--accent-2); opacity: 1; }
+.axis { fill: var(--muted); font-size: 7px; }
+
+.species-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem 1.2rem; }
+.species-list li { display: flex; gap: 0.7rem; align-items: center; }
+.thumb { width: 3.2rem; height: 3.2rem; border-radius: 0.5rem; object-fit: cover; flex-shrink: 0; font-size: 1.2rem; }
+.species-main { flex: 1; min-width: 0; }
+.row-top { display: flex; justify-content: space-between; gap: 0.5rem; }
+.row-top .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; font-weight: 700; }
+.meter { height: 0.35rem; background: var(--panel-2); border-radius: 1rem; margin: 0.25rem 0; overflow: hidden; }
+.meter div { height: 100%; background: var(--accent); border-radius: 1rem; }
+
+.recent-list { list-style: none; margin: 0; padding: 0; }
+.recent-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; border-bottom: 1px solid var(--panel-2); }
+.recent-list li:last-child { border-bottom: none; }
+.recent-list .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-meta { display: flex; gap: 0.6rem; flex-shrink: 0; }
+.recent-list .conf { min-width: 2.6rem; text-align: right; }
+.recent-list .when { min-width: 6.5rem; text-align: right; }
+.clip { padding: 0.15rem 0.55rem; }
+
+.spectrogram img { width: 100%; border-radius: 0.5rem; display: block; background: #000; min-height: 6rem; }
+
+.audio { display: flex; flex-direction: column; gap: 0.75rem; }
+.audio audio { width: 100%; }
+.big-button { font-size: 1.2rem; padding: 0.6rem 1rem; }
+
+.settings-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.45); display: flex; justify-content: flex-end; z-index: 10; }
+.settings { width: min(26rem, 100%); height: 100%; overflow-y: auto; background: var(--panel); padding: 1rem 1.25rem; box-shadow: -0.5rem 0 2rem rgb(0 0 0 / 0.3); }
+.settings header { display: flex; justify-content: space-between; align-items: center; }
+.settings h2 { margin: 0; }
+.settings h3 { margin: 1.2rem 0 0.4rem; font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.widget-list { list-style: none; padding: 0; margin: 0 0 1rem; }
+.widget-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.25rem 0; }
+.widget-list button { padding: 0.1rem 0.5rem; margin-left: 0.25rem; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.8rem 0; }
+.field.inline { flex-direction: row; align-items: center; }
+.settings-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.2rem; }
+
+/* ---- Tablets and phones ---- */
+
+/* Bigger touch targets and no iOS zoom-on-focus. */
+@media (pointer: coarse) {
+  button { min-height: 2.75rem; min-width: 2.75rem; }
+  input[type='text'], input[type='date'], select { font-size: max(16px, 1rem); min-height: 2.75rem; }
+  input[type='checkbox'] { width: 1.4rem; height: 1.4rem; }
+  .widget-list li { padding: 0.4rem 0; }
+  .widget-list button { min-width: 2.75rem; }
+}
+
+/* Phones (portrait) and narrow windows */
+@media (max-width: 36rem) {
+  .app { padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right)); }
+  .grid { gap: 0.75rem; }
+  .panel { padding: 0.85rem 0.9rem; }
+  .topbar { gap: 0.5rem; }
+  .title h1 { font-size: 1.35rem; }
+  .controls { width: 100%; justify-content: space-between; }
+  .controls input[type='date'] { flex: 1; min-width: 0; }
+  .clock { font-size: 1.35rem; }
+  .hero { flex-direction: row; align-items: center; gap: 0.9rem; }
+  .hero-img { width: 6.5rem; height: 6.5rem; }
+  .hero-name { font-size: 1.6rem; }
+  .hero-meta { font-size: 0.95rem; margin: 0.3rem 0 0.6rem; }
+  .tile-value { font-size: 1.8rem; }
+  .species-list { grid-template-columns: 1fr; }
+  .axis { font-size: 9px; }
+}
+
+/* Phones in landscape: short screens, use two columns and compact hero */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel.latest, .panel.species { grid-column: span 2; }
+  .hero { flex-direction: row; }
+  .hero-img { width: 7rem; height: 7rem; }
+  .hero-name { font-size: 1.7rem; }
+}
+
+/* Narrow "Recent detections" panel (phones, two-column layouts): stack meta, let names wrap */
+@container (max-width: 26rem) {
+  .recent-list .name { white-space: normal; line-height: 1.2; }
+  .recent-meta { flex-direction: column; align-items: flex-end; gap: 0; font-size: 0.85rem; }
+  .recent-list .when, .recent-list .conf { min-width: 0; }
+}

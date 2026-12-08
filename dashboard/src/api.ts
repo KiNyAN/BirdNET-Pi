@@ -1,0 +1,49 @@
+import type { Detection, SpeciesRow, Summary } from './types';
+
+export class Api {
+  constructor(private base: string) {}
+
+  url(path: string): string {
+    return `${this.base.replace(/\/$/, '')}${path}`;
+  }
+
+  private async get<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== '') query.set(key, String(value));
+    }
+    const qs = query.toString();
+    const res = await fetch(this.url(path) + (qs ? `?${qs}` : ''), { cache: 'no-store' });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return (await res.json()) as T;
+  }
+
+  summary() {
+    return this.get<Summary>('/api/v1/summary');
+  }
+
+  detections(date: string, limit: number, minConfidence: number) {
+    return this.get<{ date: string; detections: Detection[] }>('/api/v1/detections', {
+      date,
+      limit,
+      min_confidence: minConfidence,
+    });
+  }
+
+  species(date: string, minConfidence: number) {
+    return this.get<{ date: string; species: SpeciesRow[] }>('/api/v1/species', { date, min_confidence: minConfidence });
+  }
+
+  hourly(date: string, minConfidence: number) {
+    return this.get<{ date: string; hours: number[] }>('/api/v1/hourly', { date, min_confidence: minConfidence });
+  }
+
+  async imageUrl(scientificName: string): Promise<string | null> {
+    try {
+      const res = await this.get<{ data: { image_url?: string } }>(`/api/v1/image/${encodeURIComponent(scientificName)}`);
+      return res.data.image_url ?? null;
+    } catch {
+      return null;
+    }
+  }
+}

@@ -140,6 +140,7 @@ fi
 
 [ -d $RECS_DIR/StreamData ] || sudo_with_user mkdir -p $RECS_DIR/StreamData
 [ -L ${EXTRACTED}/spectrogram.png ] || sudo_with_user ln -sf ${RECS_DIR}/StreamData/spectrogram.png ${EXTRACTED}/spectrogram.png
+[ -L ${EXTRACTED}/dashboard ] || sudo_with_user ln -sfn $HOME/BirdNET-Pi/homepage/dashboard ${EXTRACTED}/dashboard
 
 if ! which inotifywait &>/dev/null;then
   ensure_apt_updated

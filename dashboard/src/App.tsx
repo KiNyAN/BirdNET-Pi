@@ -1,0 +1,104 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Api } from './api';
+import { SettingsPanel } from './components/SettingsPanel';
+import { AudioWidget, HourlyWidget, LatestWidget, RecentWidget, SpeciesWidget, SpectrogramWidget, StatsWidget } from './components/Widgets';
+import { localDateString } from './format';
+import { usePolling, useNow } from './hooks';
+import { t } from './i18n';
+import { loadSettings, saveSettings, type Settings, type WidgetId } from './settings';
+
+export function App() {
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [showSettings, setShowSettings] = useState(false);
+  const [date, setDate] = useState<string>(''); // '' = follow today
+  const now = useNow();
+  const s = t(settings.lang);
+  const api = useMemo(() => new Api(settings.apiBase), [settings.apiBase]);
+
+  const today = localDateString(now);
+  const day = date || today;
+  const isToday = day === today;
+  const refresh = settings.refreshSeconds;
+  const minConf = settings.minConfidence;
+
+  useEffect(() => saveSettings(settings), [settings]);
+  // "s" opens settings even when the gear is hidden (?settings=0), e.g. with a keyboard on the kiosk.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 's' && !(e.target instanceof HTMLInputElement)) setShowSettings(true);
+      if (e.key === 'Escape') setShowSettings(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.style.fontSize = `${settings.scale * 16}px`;
+    document.documentElement.lang = settings.lang;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'light' ? '#f3f5f1' : '#0f1412');
+  }, [settings.theme, settings.scale, settings.lang]);
+
+  const summary = usePolling(() => api.summary(), refresh, [api]);
+  const detections = usePolling(() => api.detections(day, settings.recentCount, minConf), refresh, [api, day, settings.recentCount, minConf]);
+  const species = usePolling(() => api.species(day, minConf), refresh, [api, day, minConf]);
+  const hourly = usePolling(() => api.hourly(day, minConf), refresh, [api, day, minConf]);
+
+  useEffect(() => {
+    if (summary.data) document.title = `${summary.data.site_name} – dashboard`;
+  }, [summary.data]);
+
+  const latest = isToday && !minConf ? summary.data?.latest ?? null : detections.data?.detections[0] ?? null;
+  const offline = summary.error !== null;
+
+  const render = (w: WidgetId) => {
+    switch (w) {
+      case 'latest':
+        return <LatestWidget key={w} api={api} s={s} detection={latest} now={now} showImages={settings.showImages} />;
+      case 'stats':
+        return (
+          <StatsWidget
+            key={w}
+            s={s}
+            summary={summary.data}
+            isToday={isToday && !minConf}
+            dayCount={species.data ? species.data.species.reduce((n, r) => n + r.count, 0) : null}
+            daySpecies={species.data?.species.length ?? null}
+          />
+        );
+      case 'hourly':
+        return <HourlyWidget key={w} s={s} hours={hourly.data?.hours ?? null} highlightHour={isToday ? now.getHours() : null} />;
+      case 'species':
+        return <SpeciesWidget key={w} api={api} s={s} species={species.data?.species ?? null} showImages={settings.showImages} />;
+      case 'recent':
+        return <RecentWidget key={w} api={api} s={s} detections={detections.data?.detections ?? null} now={now} />;
+      case 'spectrogram':
+        return <SpectrogramWidget key={w} api={api} s={s} refreshSeconds={refresh} />;
+      case 'audio':
+        return <AudioWidget key={w} api={api} s={s} />;
+    }
+  };
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="title">
+          <span className={`dot ${offline ? 'bad' : 'good'}`} title={offline ? s.offline : `${s.updated} ${summary.updatedAt?.toLocaleTimeString() ?? ''}`} />
+          <h1>{summary.data?.site_name ?? 'BirdNET-Pi'}</h1>
+        </div>
+        <div className="controls">
+          <input type="date" value={day} max={today} onChange={(e) => setDate(e.target.value === today ? '' : e.target.value)} />
+          {!isToday && <button onClick={() => setDate('')}>{s.today}</button>}
+          <span className="clock">{now.toLocaleTimeString(settings.lang === 'da' ? 'da-DK' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+          {settings.showSettingsButton && (
+            <button className="gear" onClick={() => setShowSettings(true)} title={s.settings} aria-label={s.settings}>
+              ⚙
+            </button>
+          )}
+        </div>
+      </header>
+      {offline && <div className="banner">{s.offline}</div>}
+      <main className="grid">{settings.widgets.map(render)}</main>
+      {showSettings && <SettingsPanel s={s} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />}
+    </div>
+  );
+}

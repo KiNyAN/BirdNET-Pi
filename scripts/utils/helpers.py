@@ -80,6 +80,46 @@ def get_wav_files():
     return files
 
 
+def network_available(route_file='/proc/net/route', route6_file='/proc/net/ipv6_route'):
+    """True when the system has a default route (IPv4 or IPv6), i.e. a network that could reach the internet.
+
+    Cheap check used to skip uploads and notifications straight away while the station is offline,
+    instead of waiting for them to time out.
+    """
+    try:
+        with open(route_file) as f:
+            for line in f.readlines()[1:]:
+                fields = line.split()
+                # Destination 00000000 and the route is up (flag 0x1)
+                if len(fields) > 3 and fields[1] == '00000000' and int(fields[3], 16) & 1:
+                    return True
+    except (OSError, ValueError):
+        # cannot tell: assume online and let the request itself fail
+        return True
+    try:
+        with open(route6_file) as f:
+            for line in f:
+                fields = line.split()
+                if len(fields) == 10 and fields[0] == '0' * 32 and fields[1] == '00' and fields[9] != 'lo':
+                    return True
+    except OSError:
+        pass
+    return False
+
+
+def clock_synchronized():
+    """True/False from systemd's NTP status, or None when it cannot be determined."""
+    try:
+        result = subprocess.run(['timedatectl', 'show', '--property=NTPSynchronized', '--value'],
+                                check=False, capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    value = result.stdout.decode('utf-8').strip()
+    if value in ('yes', 'no'):
+        return value == 'yes'
+    return None
+
+
 def get_language(language=None):
     if language is None:
         language = get_settings()['DATABASE_LANG']

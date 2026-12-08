@@ -12,7 +12,7 @@ from time import sleep
 import requests
 from PIL import Image, ImageDraw, ImageFont
 
-from .helpers import get_settings, get_font, DB_PATH
+from .helpers import get_settings, get_font, network_available, DB_PATH
 from .classes import Detection, ParseFileName
 from .notifications import sendAppriseNotifications
 
@@ -167,54 +167,147 @@ def apprise(file: ParseFileName, detections: [Detection]):
             species_apprised_this_run.append(detection.species)
 
 
-def bird_weather(file: ParseFileName, detections: [Detection]):
+BIRDWEATHER_API = 'https://app.birdweather.com/api/v1/stations'
+
+
+def get_birdweather_spool_dir():
     conf = get_settings()
-    if conf['BIRDWEATHER_ID'] == "":
+    return os.path.join(conf['RECS_DIR'], 'BirdWeatherQueue')
+
+
+def birdweather_payload(file: ParseFileName, detections: [Detection]):
+    """Build what BirdWeather needs from a recording, so the wav file can be deleted before uploading."""
+    conf = get_settings()
+    if conf['BIRDWEATHER_ID'] == "" or not detections:
+        return None
+    try:
+        data, samplerate = soundfile.read(file.file_name)
+        buf = io.BytesIO()
+        soundfile.write(buf, data, samplerate, format='FLAC')
+        flac_data = buf.getvalue()
+    except Exception as e:
+        log.error("Error during FLAC conversion: %s", e)
+        return None
+
+    algorithm = '2p4' if conf['MODEL'] == 'BirdNET_GLOBAL_6K_V2.4_Model_FP16' else 'alpha'
+    dets = [{'timestamp': detection.iso8601, 'lat': conf['LATITUDE'], 'lon': conf['LONGITUDE'],
+             'soundscapeStartTime': detection.start, 'soundscapeEndTime': detection.stop,
+             'commonName': detection.common_name, 'scientificName': detection.scientific_name,
+             'algorithm': algorithm, 'confidence': detection.confidence} for detection in detections]
+    return {'timestamp': file.iso8601, 'flac': flac_data, 'detections': dets}
+
+
+def post_birdweather(payload):
+    """Upload one soundscape and its detections.
+
+    Returns True when the upload is finished (sent, or refused by the server and not worth retrying),
+    False when it failed for a reason that may go away, such as no network.
+    """
+    conf = get_settings()
+    station = f'{BIRDWEATHER_API}/{conf["BIRDWEATHER_ID"]}'
+    soundscape_url = f'{station}/soundscapes?timestamp={payload["timestamp"]}'
+    try:
+        response = requests.post(url=soundscape_url, data=payload['flac'], timeout=30,
+                                 headers={'Content-Type': 'audio/flac'})
+        log.info("Soundscape POST Response Status - %d", response.status_code)
+    except requests.RequestException as e:
+        log.error("Cannot POST soundscape: %s", e)
+        return False
+    if response.status_code >= 500 or response.status_code == 429:
+        return False
+    try:
+        sdata = response.json()
+    except ValueError:
+        log.error("Soundscape POST returned no JSON (status %d)", response.status_code)
+        # a client error will not fix itself, anything else is worth another try
+        return 400 <= response.status_code < 500
+    if not sdata.get('success'):
+        log.error(sdata.get('message'))
+        return True
+    soundscape_id = sdata['soundscape']['id']
+
+    for det in payload['detections']:
+        data = dict(det, soundscapeId=soundscape_id)
+        log.debug(data)
+        try:
+            response = requests.post(f'{station}/detections', json=data, timeout=20)
+            log.info("Detection POST Response Status - %d", response.status_code)
+        except requests.RequestException as e:
+            # the soundscape is already uploaded, so retrying would duplicate it
+            log.error("Cannot POST detection: %s", e)
+    return True
+
+
+def spool_birdweather(payload):
+    """Keep a failed upload on disk so it can be sent when the network is back."""
+    conf = get_settings()
+    spool_dir = get_birdweather_spool_dir()
+    try:
+        max_items = int(conf.get('BIRDWEATHER_QUEUE_MAX', 500) or 500)
+    except ValueError:
+        max_items = 500
+    try:
+        os.makedirs(spool_dir, exist_ok=True)
+        base = os.path.join(spool_dir, payload['timestamp'].replace(':', '-'))
+        with open(f'{base}.flac', 'wb') as f:
+            f.write(payload['flac'])
+        meta = {'timestamp': payload['timestamp'], 'detections': payload['detections']}
+        with open(f'{base}.json.tmp', 'w') as f:
+            f.write(json.dumps(meta))
+        os.replace(f'{base}.json.tmp', f'{base}.json')
+        log.info('BirdWeather upload queued for later: %s', os.path.basename(base))
+    except OSError as e:
+        log.error('Cannot queue BirdWeather upload: %s', e)
         return
-    if detections:
+
+    queued = sorted(glob.glob(os.path.join(spool_dir, '*.json')))
+    for old in queued[:max(0, len(queued) - max_items)]:
+        log.warning('BirdWeather queue full, dropping %s', os.path.basename(old))
+        _remove_spooled(old)
+
+
+def _remove_spooled(json_file):
+    for f in (json_file, json_file[:-len('.json')] + '.flac'):
         try:
-            data, samplerate = soundfile.read(file.file_name)
-            buf = io.BytesIO()
-            soundfile.write(buf, data, samplerate, format='FLAC')
-            flac_data = buf.getvalue()
-        except Exception as e:
-            log.error("Error during FLAC conversion: %s", e)
-            return
+            os.remove(f)
+        except FileNotFoundError:
+            pass
 
-        # POST soundscape to server
-        soundscape_url = (f'https://app.birdweather.com/api/v1/stations/'
-                          f'{conf["BIRDWEATHER_ID"]}/soundscapes?timestamp={file.iso8601}')
 
+def flush_birdweather_spool(max_items=20):
+    """Send queued uploads, oldest first. Stops at the first one that fails again. Returns the number sent."""
+    spool_dir = get_birdweather_spool_dir()
+    sent = 0
+    for json_file in sorted(glob.glob(os.path.join(spool_dir, '*.json')))[:max_items]:
+        flac_file = json_file[:-len('.json')] + '.flac'
         try:
-            response = requests.post(url=soundscape_url, data=flac_data, timeout=30,
-                                     headers={'Content-Type': 'audio/flac'})
-            log.info("Soundscape POST Response Status - %d", response.status_code)
-            sdata = response.json()
-        except BaseException as e:
-            log.error("Cannot POST soundscape: %s", e)
-            return
-        if not sdata.get('success'):
-            log.error(sdata.get('message'))
-            return
-        soundscape_id = sdata['soundscape']['id']
+            with open(json_file) as f:
+                payload = json.loads(f.read())
+            with open(flac_file, 'rb') as f:
+                payload['flac'] = f.read()
+        except (OSError, ValueError) as e:
+            log.error('Dropping unreadable BirdWeather queue item %s: %s', os.path.basename(json_file), e)
+            _remove_spooled(json_file)
+            continue
+        if not post_birdweather(payload):
+            break
+        _remove_spooled(json_file)
+        sent += 1
+    if sent:
+        log.info('Sent %d queued BirdWeather uploads', sent)
+    return sent
 
-        for detection in detections:
-            # POST detection to server
-            detection_url = f'https://app.birdweather.com/api/v1/stations/{conf["BIRDWEATHER_ID"]}/detections'
 
-            data = {'timestamp': detection.iso8601, 'lat': conf['LATITUDE'], 'lon': conf['LONGITUDE'],
-                    'soundscapeId': soundscape_id,
-                    'soundscapeStartTime': detection.start, 'soundscapeEndTime': detection.stop,
-                    'commonName': detection.common_name, 'scientificName': detection.scientific_name,
-                    'algorithm': '2p4' if conf['MODEL'] == 'BirdNET_GLOBAL_6K_V2.4_Model_FP16' else 'alpha',
-                    'confidence': detection.confidence}
+def bird_weather_payload_send(payload):
+    """Send a payload now, or queue it on disk when that fails or there is no network."""
+    if payload is None:
+        return
+    if not network_available() or not post_birdweather(payload):
+        spool_birdweather(payload)
 
-            log.debug(data)
-            try:
-                response = requests.post(detection_url, json=data, timeout=20)
-                log.info("Detection POST Response Status - %d", response.status_code)
-            except BaseException as e:
-                log.error("Cannot POST detection: %s", e)
+
+def bird_weather(file: ParseFileName, detections: [Detection]):
+    bird_weather_payload_send(birdweather_payload(file, detections))
 
 
 def heartbeat():

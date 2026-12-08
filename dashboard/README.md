@@ -3,7 +3,7 @@
 A configurable, large-screen dashboard for BirdNET-Pi, meant for a monitor or TV
 on the local network (for example a second Raspberry Pi in kiosk mode).
 
-Open it at **`https://<your-pi>/dashboard/`** (keep the trailing slash).
+Open it at **`http(s)://<your-pi>/dashboard/`**.
 
 It is a static React app: the built files in `homepage/dashboard/` are served by
 Caddy like the rest of the web UI, so the Pi does not need Node.js and no extra
@@ -61,7 +61,7 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 cd dashboard
 npm install
 BIRDNET_URL=https://fugle-pi.local npm run dev   # proxies API calls to the Pi
-npm run build                                    # writes ../homepage/dashboard
+npm run build                                    # writes ../homepage/dashboard/index.php + assets
 ```
 
 Commit the rebuilt `homepage/dashboard/` together with source changes.

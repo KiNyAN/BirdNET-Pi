@@ -95,7 +95,7 @@ export function HourlyWidget({ s, hours, highlightHour }: { s: Strings; hours: n
   );
 }
 
-export function SpeciesWidget({ api, s, species, showImages }: Common & { species: SpeciesRow[] | null; showImages: boolean }) {
+export function SpeciesWidget({ api, s, species, showImages, onSelect }: Common & { species: SpeciesRow[] | null; showImages: boolean; onSelect: (row: SpeciesRow) => void }) {
   const max = Math.max(1, ...(species ?? []).map((r) => r.count));
   return (
     <Panel title={`${s.species}${species ? ` (${species.length})` : ''}`} className="species">
@@ -105,6 +105,7 @@ export function SpeciesWidget({ api, s, species, showImages }: Common & { specie
         <ul className="species-list">
           {species.map((r) => (
             <li key={r.scientific_name}>
+              <button className="species-row" onClick={() => onSelect(r)} aria-label={s.openSpecies(r.common_name)}>
               <BirdImage api={api} sci={r.scientific_name} enabled={showImages} className="thumb" />
               <div className="species-main">
                 <div className="row-top">
@@ -118,6 +119,8 @@ export function SpeciesWidget({ api, s, species, showImages }: Common & { specie
                   {r.first_time.slice(0, 5)}–{r.last_time.slice(0, 5)} · max {pct(r.max_confidence)}
                 </div>
               </div>
+              <span className="chevron" aria-hidden="true">›</span>
+              </button>
             </li>
           ))}
         </ul>

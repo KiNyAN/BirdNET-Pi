@@ -29,3 +29,18 @@ export interface SpeciesRow {
   first_time: string;
   last_time: string;
 }
+
+export interface Recording extends Detection {
+  file_exists: boolean;
+}
+
+export interface SpeciesRecordings {
+  scientific_name: string;
+  common_name: string | null;
+  total: number;
+  first: string | null;
+  last: string | null;
+  max_confidence: number;
+  date: string;
+  recordings: Recording[];
+}

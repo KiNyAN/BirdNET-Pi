@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Api } from './api';
 import { SettingsPanel } from './components/SettingsPanel';
+import { SpeciesSheet } from './components/SpeciesSheet';
 import { AudioWidget, HourlyWidget, LatestWidget, RecentWidget, SpeciesWidget, SpectrogramWidget, StatsWidget } from './components/Widgets';
 import { localDateString } from './format';
 import { usePolling, useNow } from './hooks';
@@ -11,6 +12,8 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [date, setDate] = useState<string>(''); // '' = follow today
+  const [selected, setSelected] = useState<{ sci: string; name: string } | null>(null);
+  const closeSheet = useCallback(() => setSelected(null), []);
   const now = useNow();
   const s = t(settings.lang);
   const api = useMemo(() => new Api(settings.apiBase), [settings.apiBase]);
@@ -68,7 +71,7 @@ export function App() {
       case 'hourly':
         return <HourlyWidget key={w} s={s} hours={hourly.data?.hours ?? null} highlightHour={isToday ? now.getHours() : null} />;
       case 'species':
-        return <SpeciesWidget key={w} api={api} s={s} species={species.data?.species ?? null} showImages={settings.showImages} />;
+        return <SpeciesWidget key={w} api={api} s={s} species={species.data?.species ?? null} showImages={settings.showImages} onSelect={(r) => setSelected({ sci: r.scientific_name, name: r.common_name })} />;
       case 'recent':
         return <RecentWidget key={w} api={api} s={s} detections={detections.data?.detections ?? null} now={now} />;
       case 'spectrogram':
@@ -98,6 +101,18 @@ export function App() {
       </header>
       {offline && <div className="banner">{s.offline}</div>}
       <main className="grid">{settings.widgets.map(render)}</main>
+      {selected && (
+        <SpeciesSheet
+          api={api}
+          s={s}
+          sci={selected.sci}
+          commonName={selected.name}
+          day={day}
+          minConfidence={minConf}
+          showImages={settings.showImages}
+          onClose={closeSheet}
+        />
+      )}
       {showSettings && <SettingsPanel s={s} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />}
     </div>
   );

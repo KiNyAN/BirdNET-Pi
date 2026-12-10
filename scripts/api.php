@@ -103,6 +103,42 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     }
   }
   sendJson(["date" => $date, "hours" => $hours]);
+} elseif ($requestUri === '/api/v1/recordings') {
+  // All recordings of one species, across all days unless a date is given.
+  if (!isset($_GET['species']) || $_GET['species'] === '') {
+    sendBadRequest("species is required");
+  }
+  $params = [':sci_name' => $_GET['species'], ':min_conf' => api_float_param('min_confidence', 0.0)];
+  $date_filter = '';
+  if (isset($_GET['date']) && $_GET['date'] !== '' && $_GET['date'] !== 'all') {
+    $date_filter = 'AND Date = :date';
+    $params[':date'] = api_date_param();
+  }
+  $where = "WHERE Sci_Name = :sci_name AND Confidence >= :min_conf $date_filter";
+  $stats = api_query("SELECT COUNT(*) AS Count, MIN(Date || ' ' || Time) AS First, MAX(Date || ' ' || Time) AS Last,
+                             MAX(Confidence) AS MaxConfidence, MAX(Com_Name) AS Com_Name
+                      FROM detections $where", $params);
+  $order = (isset($_GET['sort']) && $_GET['sort'] === 'confidence') ? 'Confidence DESC, Date DESC, Time DESC' : 'Date DESC, Time DESC';
+  $params[':limit'] = api_int_param('limit', 30, 1, 200);
+  $params[':offset'] = api_int_param('offset', 0, 0, 1000000);
+  $rows = api_query("SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM detections $where
+                     ORDER BY $order LIMIT :limit OFFSET :offset", $params);
+  $recordings = array_map(function ($row) {
+    $rec = format_detection($row);
+    // Old clips can be purged by BirdNET-Pi's disk / per-species cleanup.
+    $rec['file_exists'] = file_exists('.' . rawurldecode($rec['clip_url']));
+    return $rec;
+  }, $rows);
+  sendJson([
+    "scientific_name" => $_GET['species'],
+    "common_name" => $stats[0]['Com_Name'],
+    "total" => (int)$stats[0]['Count'],
+    "first" => $stats[0]['First'],
+    "last" => $stats[0]['Last'],
+    "max_confidence" => round((float)$stats[0]['MaxConfidence'], 4),
+    "date" => $params[':date'] ?? 'all',
+    "recordings" => $recordings,
+  ]);
 } else {
   http_response_code(404);
   echo "Error 404! No route found!";

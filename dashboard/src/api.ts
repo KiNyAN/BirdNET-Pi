@@ -1,4 +1,4 @@
-import type { Detection, SpeciesRow, Summary } from './types';
+import type { Detection, SpeciesRecordings, SpeciesRow, Summary } from './types';
 
 export class Api {
   constructor(private base: string) {}
@@ -36,6 +36,17 @@ export class Api {
 
   hourly(date: string, minConfidence: number) {
     return this.get<{ date: string; hours: number[] }>('/api/v1/hourly', { date, min_confidence: minConfidence });
+  }
+
+  recordings(species: string, opts: { date?: string; sort: 'newest' | 'confidence'; limit: number; offset: number; minConfidence: number }) {
+    return this.get<SpeciesRecordings>('/api/v1/recordings', {
+      species,
+      date: opts.date ?? 'all',
+      sort: opts.sort,
+      limit: opts.limit,
+      offset: opts.offset,
+      min_confidence: opts.minConfidence,
+    });
   }
 
   async imageUrl(scientificName: string): Promise<string | null> {

@@ -20,7 +20,9 @@ Screen* to open it full-screen like an app.
 
 Latest bird (photo, confidence, play clip) · overview tiles · activity per hour ·
 species of the day · recent detections · live spectrogram · live audio.
-A date picker in the top bar shows any earlier day.
+A date picker in the top bar shows any earlier day. Tap a species to open all
+its recordings (all days, or only the selected day), sorted by newest or best
+confidence, with spectrograms and *Play all*.
 
 ## Settings
 
@@ -53,6 +55,7 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/detections?date=&limit=&offset=&min_confidence=&species=<Sci name>`
 - `/api/v1/species?date=&min_confidence=` – per-species count, max confidence, first/last time
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
+- `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
 - `/api/v1/image/<Sci name>` – bird photo (existing endpoint)
 
 ## Development

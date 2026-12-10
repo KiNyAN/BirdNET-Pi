@@ -183,3 +183,77 @@ html { -webkit-text-size-adjust: 100%; }
   .recent-meta { flex-direction: column; align-items: flex-end; gap: 0; font-size: 0.85rem; }
   .recent-list .when, .recent-list .conf { min-width: 0; }
 }
+
+/* ---- Species rows are buttons that open the recordings sheet ---- */
+.species-row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.25rem 0.35rem;
+  margin: -0.25rem -0.35rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.species-row:hover, .species-row:focus-visible { background: var(--panel-2); }
+.species-row:focus-visible { outline: 2px solid var(--accent); }
+.chevron { color: var(--muted); font-size: 1.4rem; line-height: 1; }
+
+/* ---- Species recordings sheet ---- */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgb(0 0 0 / 0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+}
+.sheet {
+  background: var(--panel);
+  width: min(52rem, 100%);
+  max-height: 100%;
+  border-radius: var(--radius);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.4);
+}
+.sheet-head { display: flex; gap: 1rem; align-items: center; padding: 1rem 1.1rem 0.75rem; }
+.sheet-img { width: 5.5rem; height: 5.5rem; border-radius: 0.7rem; object-fit: cover; flex-shrink: 0; font-size: 1.6rem; }
+.sheet-title { flex: 1; min-width: 0; }
+.sheet-title h2 { margin: 0; font-size: 1.6rem; line-height: 1.15; }
+.sheet-stats { margin-top: 0.3rem; }
+.sheet-close { align-self: flex-start; font-size: 1.1rem; }
+.sheet-controls {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+  padding: 0 1.1rem 0.75rem;
+  border-bottom: 1px solid var(--panel-2);
+}
+.segmented { display: inline-flex; border-radius: 0.5rem; overflow: hidden; border: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); }
+.segmented button { border: none; border-radius: 0; }
+.segmented button.active { background: var(--accent); color: var(--bg); font-weight: 600; }
+.play-all { margin-left: auto; }
+.sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0.5rem 1.1rem 1rem; overscroll-behavior: contain; }
+.rec-list { list-style: none; margin: 0; padding: 0; }
+.rec-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--panel-2); border-radius: 0.4rem; }
+.rec-list li.playing { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.rec-main { flex: 1; min-width: 0; }
+.rec-when { font-variant-numeric: tabular-nums; }
+.rec-spec { width: 11rem; height: 3.6rem; object-fit: cover; border-radius: 0.35rem; background: #000; cursor: pointer; flex-shrink: 0; }
+.clip:disabled { opacity: 0.35; cursor: default; }
+.load-more { display: block; margin: 0.75rem auto 0; }
+.center { text-align: center; }
+
+@media (max-width: 36rem) {
+  .sheet-backdrop { padding: 0; }
+  .sheet { width: 100%; height: 100%; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  .sheet-head { padding: 0.75rem 0.9rem 0.6rem; }
+  .sheet-img { width: 4rem; height: 4rem; }
+  .sheet-title h2 { font-size: 1.3rem; }
+  .sheet-controls { padding: 0 0.9rem 0.6rem; }
+  .segmented { flex: 1 1 100%; }
+  .segmented button { flex: 1; }
+  .play-all { margin-left: 0; flex: 1; }
+  .sheet-controls select { flex: 1; }
+  .sheet-body { padding: 0.25rem 0.9rem 1rem; }
+  .rec-spec { width: 6.5rem; height: 2.8rem; }
+}

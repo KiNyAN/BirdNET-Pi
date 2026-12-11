@@ -257,3 +257,35 @@ html { -webkit-text-size-adjust: 100%; }
   .sheet-body { padding: 0.25rem 0.9rem 1rem; }
   .rec-spec { width: 6.5rem; height: 2.8rem; }
 }
+
+/* ---- Delete recording ---- */
+.rec-delete { flex-shrink: 0; opacity: 0.75; }
+.rec-delete:hover, .rec-delete:focus-visible { opacity: 1; border-color: var(--bad); }
+.notice { background: color-mix(in srgb, var(--accent) 20%, transparent); padding: 0.5rem 0.8rem; border-radius: 0.6rem; margin: 0.5rem 0; }
+
+.confirm-backdrop {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgb(0 0 0 / 0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1.25rem;
+}
+.confirm {
+  background: var(--panel);
+  border: 1px solid var(--panel-2);
+  border-radius: var(--radius);
+  width: min(26rem, 100%);
+  padding: 1.1rem 1.2rem 1rem;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.5);
+}
+.confirm h3 { margin: 0 0 0.6rem; font-size: 1.2rem; }
+.confirm-body p { margin: 0.4rem 0; }
+.confirm-error { color: var(--bad); margin: 0.6rem 0 0; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+.confirm-actions button { min-width: 6.5rem; }
+button.danger { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 600; }
+button:disabled { cursor: default; opacity: 0.6; }
+
+@media (max-width: 36rem) {
+  .confirm-actions button { flex: 1; }
+  .rec-spec { width: 5rem; }
+}

@@ -14,6 +14,7 @@ export function App() {
   const [date, setDate] = useState<string>(''); // '' = follow today
   const [selected, setSelected] = useState<{ sci: string; name: string } | null>(null);
   const closeSheet = useCallback(() => setSelected(null), []);
+  const [dataVersion, setDataVersion] = useState(0); // bumped after a deletion to refresh all panels
   const now = useNow();
   const s = t(settings.lang);
   const api = useMemo(() => new Api(settings.apiBase), [settings.apiBase]);
@@ -41,10 +42,10 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'light' ? '#f3f5f1' : '#0f1412');
   }, [settings.theme, settings.scale, settings.lang]);
 
-  const summary = usePolling(() => api.summary(), refresh, [api]);
-  const detections = usePolling(() => api.detections(day, settings.recentCount, minConf), refresh, [api, day, settings.recentCount, minConf]);
-  const species = usePolling(() => api.species(day, minConf), refresh, [api, day, minConf]);
-  const hourly = usePolling(() => api.hourly(day, minConf), refresh, [api, day, minConf]);
+  const summary = usePolling(() => api.summary(), refresh, [api, dataVersion]);
+  const detections = usePolling(() => api.detections(day, settings.recentCount, minConf), refresh, [api, day, settings.recentCount, minConf, dataVersion]);
+  const species = usePolling(() => api.species(day, minConf), refresh, [api, day, minConf, dataVersion]);
+  const hourly = usePolling(() => api.hourly(day, minConf), refresh, [api, day, minConf, dataVersion]);
 
   useEffect(() => {
     if (summary.data) document.title = `${summary.data.site_name} – dashboard`;
@@ -111,6 +112,7 @@ export function App() {
           minConfidence={minConf}
           showImages={settings.showImages}
           onClose={closeSheet}
+          onDeleted={() => setDataVersion((v) => v + 1)}
         />
       )}
       {showSettings && <SettingsPanel s={s} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />}

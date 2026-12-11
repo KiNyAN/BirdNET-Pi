@@ -22,7 +22,9 @@ Latest bird (photo, confidence, play clip) · overview tiles · activity per hou
 species of the day · recent detections · live spectrogram · live audio.
 A date picker in the top bar shows any earlier day. Tap a species to open all
 its recordings (all days, or only the selected day), sorted by newest or best
-confidence, with spectrograms and *Play all*.
+confidence, with spectrograms and *Play all*. The 🗑 button deletes a
+misidentified recording after a confirmation (requires the BirdNET-Pi login:
+user `birdnet` and the web password from Settings).
 
 ## Settings
 
@@ -56,6 +58,7 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/species?date=&min_confidence=` – per-species count, max confidence, first/last time
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
 - `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
+- `POST /api/v1/recordings/delete` with JSON `{"date": "YYYY-MM-DD", "file_name": "..."}` – deletes the database row, clip and spectrogram (basic auth `birdnet` + web password, JSON content type required)
 - `/api/v1/image/<Sci name>` – bird photo (existing endpoint)
 
 ## Development

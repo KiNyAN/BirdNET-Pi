@@ -1,5 +1,11 @@
 import type { Detection, SpeciesRecordings, SpeciesRow, Summary } from './types';
 
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
 export class Api {
   constructor(private base: string) {}
 
@@ -47,6 +53,25 @@ export class Api {
       offset: opts.offset,
       min_confidence: opts.minConfidence,
     });
+  }
+
+  /** Deletes a recording (DB row, clip and spectrogram). Throws ApiError with the HTTP status on failure. */
+  async deleteRecording(date: string, fileName: string): Promise<void> {
+    const res = await fetch(this.url('/api/v1/recordings/delete'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, file_name: fileName }),
+      credentials: 'same-origin',
+    });
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`;
+      try {
+        message = (await res.json()).message ?? message;
+      } catch {
+        // keep the status text
+      }
+      throw new ApiError(res.status, message);
+    }
   }
 
   async imageUrl(scientificName: string): Promise<string | null> {

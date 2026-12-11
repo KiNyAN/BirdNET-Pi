@@ -16,6 +16,11 @@ if ($requestMethod === 'OPTIONS') {
   exit;
 }
 
+if ($requestMethod === 'POST' && $requestUri === '/api/v1/recordings/delete') {
+  delete_recording();
+  exit;
+}
+
 if ($requestMethod !== 'GET') {
   sendResponse405();
 }
@@ -142,6 +147,84 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
 } else {
   http_response_code(404);
   echo "Error 404! No route found!";
+}
+
+/**
+ * Deletes one detection: its database row, audio clip and spectrogram.
+ * Uses the same authentication as the rest of BirdNET-Pi's editing features
+ * (user "birdnet" + the web password from Settings). Expects a JSON body
+ * {"date": "YYYY-MM-DD", "file_name": "..."}; requiring a JSON content type
+ * means a cross-site form cannot trigger it.
+ */
+function delete_recording() {
+  header('Content-Type: application/json');
+  $content_type = isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : '';
+  if (stripos($content_type, 'application/json') !== 0) {
+    http_response_code(415);
+    echo json_encode(["message" => "Content-Type must be application/json"]);
+    return;
+  }
+  if (!is_authenticated()) {
+    header('WWW-Authenticate: Basic realm="BirdNET-Pi"');
+    http_response_code(401);
+    echo json_encode(["message" => "Authentication required"]);
+    return;
+  }
+  $body = json_decode(file_get_contents('php://input'), true);
+  $date = is_array($body) && isset($body['date']) ? (string)$body['date'] : '';
+  $file_name = is_array($body) && isset($body['file_name']) ? (string)$body['file_name'] : '';
+  $parsed = DateTime::createFromFormat('Y-m-d', $date);
+  if ($parsed === false || $parsed->format('Y-m-d') !== $date || $file_name === ''
+      || strpos($file_name, '/') !== false || strpos($file_name, '..') !== false) {
+    sendBadRequest("date (YYYY-MM-DD) and file_name are required");
+  }
+
+  $rows = api_query('SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM detections
+                     WHERE Date = :date AND File_Name = :file_name LIMIT 1',
+                    [':date' => $date, ':file_name' => $file_name]);
+  if (count($rows) === 0) {
+    http_response_code(404);
+    echo json_encode(["message" => "Recording not found"]);
+    return;
+  }
+  $rec = format_detection($rows[0]);
+  $clip = realpath('.') . rawurldecode($rec['clip_url']);
+
+  // Files belong to the BirdNET user; remove them the same way play.php does.
+  $failed = [];
+  foreach ([$clip, $clip . '.png'] as $path) {
+    if (file_exists($path)) {
+      exec('sudo rm -f -- ' . escapeshellarg($path) . ' 2>&1', $output, $status);
+      if ($status !== 0 || file_exists($path)) {
+        $failed[] = basename($path);
+      }
+    }
+  }
+  if (count($failed) > 0) {
+    http_response_code(500);
+    echo json_encode(["message" => "Could not delete: " . implode(', ', $failed)]);
+    return;
+  }
+
+  $db = new SQLite3('./scripts/birds.db', SQLITE3_OPEN_READWRITE);
+  $db->busyTimeout(5000);
+  $statement = $db->prepare('DELETE FROM detections WHERE Date = :date AND File_Name = :file_name');
+  if ($statement === false) {
+    http_response_code(503);
+    echo json_encode(["message" => "Database is busy"]);
+    return;
+  }
+  $statement->bindValue(':date', $date, SQLITE3_TEXT);
+  $statement->bindValue(':file_name', $file_name, SQLITE3_TEXT);
+  $result = $statement->execute();
+  $deleted = $result === false ? 0 : $db->changes();
+  $db->close();
+  if ($result === false) {
+    http_response_code(500);
+    echo json_encode(["message" => "Database delete failed"]);
+    return;
+  }
+  echo json_encode(["status" => "deleted", "rows" => $deleted, "date" => $date, "file_name" => $file_name]);
 }
 
 function sendResponse405() {

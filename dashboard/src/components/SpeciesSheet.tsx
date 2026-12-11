@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Api } from '../api';
+import { ApiError, type Api } from '../api';
 import { pct } from '../format';
 import type { Strings } from '../i18n';
 import type { Recording, SpeciesRecordings } from '../types';
 import { BirdImage } from './BirdImage';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const PAGE = 30;
 type Sort = 'newest' | 'confidence';
@@ -17,10 +18,11 @@ interface Props {
   minConfidence: number;
   showImages: boolean;
   onClose: () => void;
+  onDeleted?: () => void;
 }
 
 /** Full-screen (phone) / modal (tablet, TV) list of every recording of one species. */
-export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, onClose }: Props) {
+export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, onClose, onDeleted }: Props) {
   const [scope, setScope] = useState<'all' | 'day'>('all');
   const [sort, setSort] = useState<Sort>('newest');
   const [meta, setMeta] = useState<Omit<SpeciesRecordings, 'recordings'> | null>(null);
@@ -32,6 +34,10 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
   const audio = useRef<HTMLAudioElement | null>(null);
   const sentinel = useRef<HTMLDivElement | null>(null);
   const request = useRef(0);
+  const [toDelete, setToDelete] = useState<Recording | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(
     async (offset: number) => {
@@ -80,7 +86,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
 
   // Close on Escape and with the browser/phone back gesture; lock page scroll behind the sheet.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.confirm') && onClose();
     const onPop = () => onClose();
     window.history.pushState({ speciesSheet: sci }, '');
     window.addEventListener('keydown', onKey);
@@ -146,6 +152,36 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
     if (first !== null) play(first, true);
   };
 
+  const askDelete = (rec: Recording) => {
+    setDeleteError(null);
+    setToDelete(rec);
+  };
+  const cancelDelete = useCallback(() => setToDelete(null), []);
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await api.deleteRecording(toDelete.date, toDelete.file_name);
+      const key = (r: Recording) => `${r.date}/${r.file_name}`;
+      const index = items.findIndex((r) => key(r) === key(toDelete));
+      if (index === playing) stop();
+      else if (playing !== null && index < playing) setPlaying(playing - 1);
+      setItems((prev) => prev.filter((r) => key(r) !== key(toDelete)));
+      setMeta((m) => (m ? { ...m, total: Math.max(0, m.total - 1) } : m));
+      setToDelete(null);
+      setNotice(s.deleted);
+      window.setTimeout(() => setNotice(null), 2500);
+      onDeleted?.();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setDeleteError(s.deleteAuth);
+      else setDeleteError(s.deleteFailed(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const fmt = (dt: string | null) => (dt ? dt.slice(0, 16) : '–');
 
   return (
@@ -189,6 +225,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
 
         <div className="sheet-body">
           {error && <p className="banner">{error}</p>}
+          {notice && <p className="notice">{notice}</p>}
           {!loading && !error && items.length === 0 && <p className="muted">{s.noData}</p>}
           <ul className="rec-list">
             {items.map((r, i) => (
@@ -212,6 +249,9 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
                     onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
                   />
                 )}
+                <button className="rec-delete" onClick={() => askDelete(r)} aria-label={s.deleteRecording} title={s.deleteRecording}>
+                  🗑
+                </button>
               </li>
             ))}
           </ul>
@@ -225,6 +265,24 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
           {loading && items.length === 0 && <p className="muted">{s.loading}</p>}
         </div>
       </div>
+      {toDelete && (
+        <ConfirmDialog
+          title={s.deleteTitle}
+          confirmLabel={deleting ? s.deleting : s.delete}
+          cancelLabel={s.cancel}
+          busy={deleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onCancel={cancelDelete}
+        >
+          <p>
+            <b>{meta?.common_name ?? commonName}</b>
+            <br />
+            {toDelete.date} {toDelete.time} · {pct(toDelete.confidence)} {s.confidence}
+          </p>
+          <p className="muted small">{s.deleteBody}</p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

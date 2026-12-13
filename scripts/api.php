@@ -94,6 +94,56 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     ];
   }, $rows);
   sendJson(["date" => $date, "species" => $species]);
+} elseif ($requestUri === '/api/v1/species/all') {
+  // Summary of every species still in the database, optionally only since a date.
+  $min_conf = api_float_param('min_confidence', 0.0);
+  $params = [':min_conf' => $min_conf];
+  $since_filter = '';
+  if (isset($_GET['since']) && $_GET['since'] !== '' && $_GET['since'] !== 'all') {
+    $since = $_GET['since'];
+    $parsed = DateTime::createFromFormat('Y-m-d', $since);
+    if ($parsed === false || $parsed->format('Y-m-d') !== $since) {
+      sendBadRequest("since must be YYYY-MM-DD");
+    }
+    $since_filter = 'AND Date >= :since';
+    $params[':since'] = $since;
+  }
+  $rows = api_query("SELECT Sci_Name, MAX(Com_Name) AS Com_Name, COUNT(*) AS Count, COUNT(DISTINCT Date) AS Days,
+                            MIN(Date || ' ' || Time) AS First, MAX(Date || ' ' || Time) AS Last,
+                            MAX(Confidence) AS MaxConfidence, AVG(Confidence) AS AvgConfidence
+                     FROM detections WHERE Confidence >= :min_conf $since_filter
+                     GROUP BY Sci_Name ORDER BY Count DESC, Com_Name ASC", $params);
+  // When the species was first heard at all (ignoring "since"), to mark new arrivals.
+  $first_ever = [];
+  foreach (api_query('SELECT Sci_Name, MIN(Date) AS FirstDate FROM detections WHERE Confidence >= :min_conf GROUP BY Sci_Name',
+                     [':min_conf' => $min_conf]) as $row) {
+    $first_ever[$row['Sci_Name']] = $row['FirstDate'];
+  }
+  $range = api_query("SELECT MIN(Date) AS First, MAX(Date) AS Last, COUNT(DISTINCT Date) AS Days
+                      FROM detections WHERE Confidence >= :min_conf $since_filter", $params);
+  $total = 0;
+  $species = array_map(function ($row) use (&$total, $first_ever) {
+    $total += (int)$row['Count'];
+    return [
+      "common_name" => $row['Com_Name'],
+      "scientific_name" => $row['Sci_Name'],
+      "count" => (int)$row['Count'],
+      "days" => (int)$row['Days'],
+      "first" => $row['First'],
+      "last" => $row['Last'],
+      "first_ever" => $first_ever[$row['Sci_Name']] ?? substr($row['First'], 0, 10),
+      "max_confidence" => round((float)$row['MaxConfidence'], 4),
+      "avg_confidence" => round((float)$row['AvgConfidence'], 4),
+    ];
+  }, $rows);
+  sendJson([
+    "since" => $params[':since'] ?? 'all',
+    "first_date" => $range[0]['First'],
+    "last_date" => $range[0]['Last'],
+    "days" => (int)$range[0]['Days'],
+    "total_count" => $total,
+    "species" => $species,
+  ]);
 } elseif ($requestUri === '/api/v1/hourly') {
   $date = api_date_param();
   $min_conf = api_float_param('min_confidence', 0.0);

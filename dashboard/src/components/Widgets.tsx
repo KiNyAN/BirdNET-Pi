@@ -42,7 +42,7 @@ export function LatestWidget({ api, s, detection, now, showImages }: Common & { 
   );
 }
 
-export function StatsWidget({ s, summary, isToday, dayCount, daySpecies }: { s: Strings; summary: Summary | null; isToday: boolean; dayCount: number | null; daySpecies: number | null }) {
+export function StatsWidget({ s, summary, isToday, dayCount, daySpecies, onAllSpecies }: { s: Strings; summary: Summary | null; isToday: boolean; dayCount: number | null; daySpecies: number | null; onAllSpecies?: () => void }) {
   const tiles: [string, number | null | undefined][] = isToday
     ? [
         [s.detectionsToday, summary?.today_count],
@@ -58,12 +58,19 @@ export function StatsWidget({ s, summary, isToday, dayCount, daySpecies }: { s: 
   return (
     <Panel title={s.stats} className="stats">
       <div className="tiles">
-        {tiles.map(([label, value]) => (
-          <div className="tile" key={label}>
-            <div className="tile-value">{value ?? '–'}</div>
-            <div className="tile-label">{label}</div>
-          </div>
-        ))}
+        {tiles.map(([label, value]) =>
+          label === s.speciesAllTime && onAllSpecies ? (
+            <button className="tile tile-link" key={label} onClick={onAllSpecies} aria-label={s.allSpeciesTitle} title={s.allSpeciesTitle}>
+              <div className="tile-value">{value ?? '–'}</div>
+              <div className="tile-label">{label} ›</div>
+            </button>
+          ) : (
+            <div className="tile" key={label}>
+              <div className="tile-value">{value ?? '–'}</div>
+              <div className="tile-label">{label}</div>
+            </div>
+          ),
+        )}
       </div>
     </Panel>
   );

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Api } from './api';
+import { AllSpeciesSheet } from './components/AllSpeciesSheet';
 import { SettingsPanel } from './components/SettingsPanel';
 import { SpeciesSheet } from './components/SpeciesSheet';
 import { AudioWidget, HourlyWidget, LatestWidget, RecentWidget, SpeciesWidget, SpectrogramWidget, StatsWidget } from './components/Widgets';
@@ -14,6 +15,8 @@ export function App() {
   const [date, setDate] = useState<string>(''); // '' = follow today
   const [selected, setSelected] = useState<{ sci: string; name: string } | null>(null);
   const closeSheet = useCallback(() => setSelected(null), []);
+  const [showAll, setShowAll] = useState(false);
+  const closeAll = useCallback(() => setShowAll(false), []);
   const [dataVersion, setDataVersion] = useState(0); // bumped after a deletion to refresh all panels
   const now = useNow();
   const s = t(settings.lang);
@@ -67,6 +70,7 @@ export function App() {
             isToday={isToday && !minConf}
             dayCount={species.data ? species.data.species.reduce((n, r) => n + r.count, 0) : null}
             daySpecies={species.data?.species.length ?? null}
+            onAllSpecies={() => setShowAll(true)}
           />
         );
       case 'hourly':
@@ -92,6 +96,9 @@ export function App() {
         <div className="controls">
           <input type="date" value={day} max={today} onChange={(e) => setDate(e.target.value === today ? '' : e.target.value)} />
           {!isToday && <button onClick={() => setDate('')}>{s.today}</button>}
+          <button className="all-species-btn" onClick={() => setShowAll(true)} title={s.allSpeciesTitle} aria-label={s.allSpeciesTitle}>
+            ☰ <span className="label">{s.allSpecies}</span>
+          </button>
           <span className="clock">{now.toLocaleTimeString(settings.lang === 'da' ? 'da-DK' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           {settings.showSettingsButton && (
             <button className="gear" onClick={() => setShowSettings(true)} title={s.settings} aria-label={s.settings}>
@@ -102,6 +109,19 @@ export function App() {
       </header>
       {offline && <div className="banner">{s.offline}</div>}
       <main className="grid">{settings.widgets.map(render)}</main>
+      {showAll && (
+        <AllSpeciesSheet
+          api={api}
+          s={s}
+          lang={settings.lang}
+          minConfidence={minConf}
+          showImages={settings.showImages}
+          dataVersion={dataVersion}
+          childOpen={selected !== null}
+          onSelect={(r) => setSelected({ sci: r.scientific_name, name: r.common_name })}
+          onClose={closeAll}
+        />
+      )}
       {selected && (
         <SpeciesSheet
           api={api}

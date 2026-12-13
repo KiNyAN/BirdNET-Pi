@@ -1,4 +1,10 @@
-import type { Detection, SpeciesRow, Summary } from './types';
+import type { Detection, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
 
 export class Api {
   constructor(private base: string) {}
@@ -34,8 +40,43 @@ export class Api {
     return this.get<{ date: string; species: SpeciesRow[] }>('/api/v1/species', { date, min_confidence: minConfidence });
   }
 
+  /** Every species in the database with totals; `since` (YYYY-MM-DD) limits it to recent days. */
+  allSpecies(since: string | undefined, minConfidence: number) {
+    return this.get<SpeciesSummary>('/api/v1/species/all', { since, min_confidence: minConfidence });
+  }
+
   hourly(date: string, minConfidence: number) {
     return this.get<{ date: string; hours: number[] }>('/api/v1/hourly', { date, min_confidence: minConfidence });
+  }
+
+  recordings(species: string, opts: { date?: string; sort: 'newest' | 'confidence'; limit: number; offset: number; minConfidence: number }) {
+    return this.get<SpeciesRecordings>('/api/v1/recordings', {
+      species,
+      date: opts.date ?? 'all',
+      sort: opts.sort,
+      limit: opts.limit,
+      offset: opts.offset,
+      min_confidence: opts.minConfidence,
+    });
+  }
+
+  /** Deletes a recording (DB row, clip and spectrogram). Throws ApiError with the HTTP status on failure. */
+  async deleteRecording(date: string, fileName: string): Promise<void> {
+    const res = await fetch(this.url('/api/v1/recordings/delete'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, file_name: fileName }),
+      credentials: 'same-origin',
+    });
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`;
+      try {
+        message = (await res.json()).message ?? message;
+      } catch {
+        // keep the status text
+      }
+      throw new ApiError(res.status, message);
+    }
   }
 
   async imageUrl(scientificName: string): Promise<string | null> {

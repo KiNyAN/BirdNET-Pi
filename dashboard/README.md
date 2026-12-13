@@ -20,7 +20,28 @@ Screen* to open it full-screen like an app.
 
 Latest bird (photo, confidence, play clip) · overview tiles · activity per hour ·
 species of the day · recent detections · live spectrogram · live audio.
-A date picker in the top bar shows any earlier day.
+A date picker in the top bar shows any earlier day. Tap a species to open all
+its recordings (all days, or only the selected day), sorted by newest or best
+confidence, with spectrograms and *Play all*. The 🗑 button deletes a
+misidentified recording after a confirmation (requires the BirdNET-Pi login:
+user `birdnet` and the web password from Settings).
+
+## All species
+
+The ☰ button in the top bar (or the *Species all time* tile) opens an overview of
+every species still in the database: detections, number of days with detections,
+first and last heard, highest and average confidence. Limit it to the last 30 or
+7 days, sort by count, name, last heard, newest species, days or confidence,
+search by name and download the list as CSV. Species first heard within the last
+7 days are marked *New*. Tap a species to open its recordings.
+
+Without the dashboard, the same summary is available in a terminal on the Pi:
+
+```sh
+~/BirdNET-Pi/scripts/species_summary.sh              # all detections
+~/BirdNET-Pi/scripts/species_summary.sh 0.7          # confidence >= 0.7
+~/BirdNET-Pi/scripts/species_summary.sh 0 2026-12-01 # since a date
+```
 
 ## Settings
 
@@ -52,7 +73,10 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/summary` – today's counts, totals and the latest detection
 - `/api/v1/detections?date=&limit=&offset=&min_confidence=&species=<Sci name>`
 - `/api/v1/species?date=&min_confidence=` – per-species count, max confidence, first/last time
+- `/api/v1/species/all?since=YYYY-MM-DD&min_confidence=` – every species in the database (or since a date): count, days, first/last, max/avg confidence
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
+- `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
+- `POST /api/v1/recordings/delete` with JSON `{"date": "YYYY-MM-DD", "file_name": "..."}` – deletes the database row, clip and spectrogram (basic auth `birdnet` + web password, JSON content type required)
 - `/api/v1/image/<Sci name>` – bird photo (existing endpoint)
 
 ## Development

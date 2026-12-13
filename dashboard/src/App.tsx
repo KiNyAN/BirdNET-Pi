@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Api } from './api';
+import { AllSpeciesSheet } from './components/AllSpeciesSheet';
 import { SettingsPanel } from './components/SettingsPanel';
+import { SpeciesSheet } from './components/SpeciesSheet';
 import { AudioWidget, HourlyWidget, LatestWidget, RecentWidget, SpeciesWidget, SpectrogramWidget, StatsWidget } from './components/Widgets';
 import { localDateString } from './format';
 import { usePolling, useNow } from './hooks';
@@ -11,6 +13,11 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [date, setDate] = useState<string>(''); // '' = follow today
+  const [selected, setSelected] = useState<{ sci: string; name: string } | null>(null);
+  const closeSheet = useCallback(() => setSelected(null), []);
+  const [showAll, setShowAll] = useState(false);
+  const closeAll = useCallback(() => setShowAll(false), []);
+  const [dataVersion, setDataVersion] = useState(0); // bumped after a deletion to refresh all panels
   const now = useNow();
   const s = t(settings.lang);
   const api = useMemo(() => new Api(settings.apiBase), [settings.apiBase]);
@@ -38,10 +45,10 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'light' ? '#f3f5f1' : '#0f1412');
   }, [settings.theme, settings.scale, settings.lang]);
 
-  const summary = usePolling(() => api.summary(), refresh, [api]);
-  const detections = usePolling(() => api.detections(day, settings.recentCount, minConf), refresh, [api, day, settings.recentCount, minConf]);
-  const species = usePolling(() => api.species(day, minConf), refresh, [api, day, minConf]);
-  const hourly = usePolling(() => api.hourly(day, minConf), refresh, [api, day, minConf]);
+  const summary = usePolling(() => api.summary(), refresh, [api, dataVersion]);
+  const detections = usePolling(() => api.detections(day, settings.recentCount, minConf), refresh, [api, day, settings.recentCount, minConf, dataVersion]);
+  const species = usePolling(() => api.species(day, minConf), refresh, [api, day, minConf, dataVersion]);
+  const hourly = usePolling(() => api.hourly(day, minConf), refresh, [api, day, minConf, dataVersion]);
 
   useEffect(() => {
     if (summary.data) document.title = `${summary.data.site_name} – dashboard`;
@@ -63,12 +70,13 @@ export function App() {
             isToday={isToday && !minConf}
             dayCount={species.data ? species.data.species.reduce((n, r) => n + r.count, 0) : null}
             daySpecies={species.data?.species.length ?? null}
+            onAllSpecies={() => setShowAll(true)}
           />
         );
       case 'hourly':
         return <HourlyWidget key={w} s={s} hours={hourly.data?.hours ?? null} highlightHour={isToday ? now.getHours() : null} />;
       case 'species':
-        return <SpeciesWidget key={w} api={api} s={s} species={species.data?.species ?? null} showImages={settings.showImages} />;
+        return <SpeciesWidget key={w} api={api} s={s} species={species.data?.species ?? null} showImages={settings.showImages} onSelect={(r) => setSelected({ sci: r.scientific_name, name: r.common_name })} />;
       case 'recent':
         return <RecentWidget key={w} api={api} s={s} detections={detections.data?.detections ?? null} now={now} />;
       case 'spectrogram':
@@ -88,6 +96,9 @@ export function App() {
         <div className="controls">
           <input type="date" value={day} max={today} onChange={(e) => setDate(e.target.value === today ? '' : e.target.value)} />
           {!isToday && <button onClick={() => setDate('')}>{s.today}</button>}
+          <button className="all-species-btn" onClick={() => setShowAll(true)} title={s.allSpeciesTitle} aria-label={s.allSpeciesTitle}>
+            ☰ <span className="label">{s.allSpecies}</span>
+          </button>
           <span className="clock">{now.toLocaleTimeString(settings.lang === 'da' ? 'da-DK' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           {settings.showSettingsButton && (
             <button className="gear" onClick={() => setShowSettings(true)} title={s.settings} aria-label={s.settings}>
@@ -98,6 +109,32 @@ export function App() {
       </header>
       {offline && <div className="banner">{s.offline}</div>}
       <main className="grid">{settings.widgets.map(render)}</main>
+      {showAll && (
+        <AllSpeciesSheet
+          api={api}
+          s={s}
+          lang={settings.lang}
+          minConfidence={minConf}
+          showImages={settings.showImages}
+          dataVersion={dataVersion}
+          childOpen={selected !== null}
+          onSelect={(r) => setSelected({ sci: r.scientific_name, name: r.common_name })}
+          onClose={closeAll}
+        />
+      )}
+      {selected && (
+        <SpeciesSheet
+          api={api}
+          s={s}
+          sci={selected.sci}
+          commonName={selected.name}
+          day={day}
+          minConfidence={minConf}
+          showImages={settings.showImages}
+          onClose={closeSheet}
+          onDeleted={() => setDataVersion((v) => v + 1)}
+        />
+      )}
       {showSettings && <SettingsPanel s={s} settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />}
     </div>
   );

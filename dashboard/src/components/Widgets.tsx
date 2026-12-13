@@ -42,7 +42,7 @@ export function LatestWidget({ api, s, detection, now, showImages }: Common & { 
   );
 }
 
-export function StatsWidget({ s, summary, isToday, dayCount, daySpecies }: { s: Strings; summary: Summary | null; isToday: boolean; dayCount: number | null; daySpecies: number | null }) {
+export function StatsWidget({ s, summary, isToday, dayCount, daySpecies, onAllSpecies }: { s: Strings; summary: Summary | null; isToday: boolean; dayCount: number | null; daySpecies: number | null; onAllSpecies?: () => void }) {
   const tiles: [string, number | null | undefined][] = isToday
     ? [
         [s.detectionsToday, summary?.today_count],
@@ -58,12 +58,19 @@ export function StatsWidget({ s, summary, isToday, dayCount, daySpecies }: { s: 
   return (
     <Panel title={s.stats} className="stats">
       <div className="tiles">
-        {tiles.map(([label, value]) => (
-          <div className="tile" key={label}>
-            <div className="tile-value">{value ?? '–'}</div>
-            <div className="tile-label">{label}</div>
-          </div>
-        ))}
+        {tiles.map(([label, value]) =>
+          label === s.speciesAllTime && onAllSpecies ? (
+            <button className="tile tile-link" key={label} onClick={onAllSpecies} aria-label={s.allSpeciesTitle} title={s.allSpeciesTitle}>
+              <div className="tile-value">{value ?? '–'}</div>
+              <div className="tile-label">{label} ›</div>
+            </button>
+          ) : (
+            <div className="tile" key={label}>
+              <div className="tile-value">{value ?? '–'}</div>
+              <div className="tile-label">{label}</div>
+            </div>
+          ),
+        )}
       </div>
     </Panel>
   );
@@ -95,7 +102,7 @@ export function HourlyWidget({ s, hours, highlightHour }: { s: Strings; hours: n
   );
 }
 
-export function SpeciesWidget({ api, s, species, showImages }: Common & { species: SpeciesRow[] | null; showImages: boolean }) {
+export function SpeciesWidget({ api, s, species, showImages, onSelect }: Common & { species: SpeciesRow[] | null; showImages: boolean; onSelect: (row: SpeciesRow) => void }) {
   const max = Math.max(1, ...(species ?? []).map((r) => r.count));
   return (
     <Panel title={`${s.species}${species ? ` (${species.length})` : ''}`} className="species">
@@ -105,6 +112,7 @@ export function SpeciesWidget({ api, s, species, showImages }: Common & { specie
         <ul className="species-list">
           {species.map((r) => (
             <li key={r.scientific_name}>
+              <button className="species-row" onClick={() => onSelect(r)} aria-label={s.openSpecies(r.common_name)}>
               <BirdImage api={api} sci={r.scientific_name} enabled={showImages} className="thumb" />
               <div className="species-main">
                 <div className="row-top">
@@ -118,6 +126,8 @@ export function SpeciesWidget({ api, s, species, showImages }: Common & { specie
                   {r.first_time.slice(0, 5)}–{r.last_time.slice(0, 5)} · max {pct(r.max_confidence)}
                 </div>
               </div>
+              <span className="chevron" aria-hidden="true">›</span>
+              </button>
             </li>
           ))}
         </ul>

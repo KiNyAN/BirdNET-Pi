@@ -47,3 +47,6 @@ HUMAN.txt
 include_species_list.txt
 whitelist_species_list.txt
 /nbproject/private/
+confirmed_species_list.txt
+# Lokale indstillinger til udviklingsscripts (dev/wsl)
+dev/wsl/dev.env

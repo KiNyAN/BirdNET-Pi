@@ -116,6 +116,7 @@ x86_64 support is mainly there for developers or otherwise more Linux savvy peop
 That being said, some pointers:
 - Use Debian 12 or 13
 - The user needs passwordless sudo
+- Windows (WSL2) development setup, in Danish: [docs/lokalt-testmiljo-wsl.md](docs/lokalt-testmiljo-wsl.md)
 
 For Proxmox, a user has reported adding this in their `cpu-models.conf`, in order for the custom TFLite build to work.
 ```

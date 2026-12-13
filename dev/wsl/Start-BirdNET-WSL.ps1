@@ -18,6 +18,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $env:WSL_UTF8 = '1'
+# Vis æ/ø/å korrekt, når Linux-output skrives i Windows-konsollen
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $marker = 'birdnet-keepalive'
 
 function Get-KeepAlive {

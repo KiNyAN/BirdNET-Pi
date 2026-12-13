@@ -32,6 +32,8 @@ param(
 $ErrorActionPreference = 'Stop'
 # Få wsl.exe til at skrive UTF-8 i stedet for UTF-16
 $env:WSL_UTF8 = '1'
+# Vis æ/ø/å korrekt, når Linux-output skrives i Windows-konsollen
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 function Info([string]$m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Warn([string]$m) { Write-Host "Advarsel: $m" -ForegroundColor Yellow }

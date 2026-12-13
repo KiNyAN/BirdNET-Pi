@@ -65,13 +65,14 @@ Vil du teste en anden branch: `.\Opsaet-WSL.ps1 -Branch min-branch`.
 ### 3. Start testmiljøet
 
 ```powershell
-.\Start-BirdNET-WSL.ps1
+cd $HOME\birdnet-wsl
+powershell -ExecutionPolicy Bypass -File .\Start-BirdNET-WSL.ps1
 ```
 
 WSL lukker Debian ned kort efter, at det sidste terminalvindue er lukket, også
 selvom services kører. `Start-BirdNET-WSL.ps1` holder Debian kørende i
 baggrunden og åbner <http://localhost/>. Stop igen med
-`.\Start-BirdNET-WSL.ps1 -Stop`.
+`powershell -ExecutionPolicy Bypass -File .\Start-BirdNET-WSL.ps1 -Stop`.
 
 | Side | Adresse |
 |---|---|
@@ -151,6 +152,9 @@ den i routeren eller med `ping <pi-navn>.local` i Windows PowerShell.
 
 ## Udvikling i hverdagen
 
+- Hent de nyeste ændringer fra GitHub: `cd ~/BirdNET-Pi && git pull`.
+  Dashboardet og PHP-siderne virker med det samme; ændres Python-services, så
+  genstart dem (se nedenfor).
 - Koden ligger i `~/BirdNET-Pi` i Debian. Åbn den i VS Code med udvidelsen
   *WSL*: `cd ~/BirdNET-Pi && code .`
 - Webinterfacet (PHP) læser direkte fra `~/BirdNET-Pi`, så ændringer ses ved

@@ -289,3 +289,36 @@ button:disabled { cursor: default; opacity: 0.6; }
   .confirm-actions button { flex: 1; }
   .rec-spec { width: 5rem; }
 }
+
+/* ---- All species overview ---- */
+.all-species-btn { white-space: nowrap; }
+.sheet.all-species { width: min(60rem, 100%); height: 100%; }
+.sheet.all-species .sheet-body { flex: 1; }
+.species-search { flex: 1 1 6rem; min-width: 0; }
+.sheet.all-species .csv { margin-left: auto; }
+.summary-list { list-style: none; margin: 0; padding: 0; }
+.summary-list li { padding: 0.55rem 0.35rem; border-bottom: 1px solid var(--panel-2); }
+.summary-list li:last-child { border-bottom: none; }
+.summary-list .species-row { margin: 0; }
+.summary-meta { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-block; margin-left: 0.45rem; padding: 0 0.4rem;
+  border-radius: 0.4rem; font-size: 0.7rem; font-weight: 700; vertical-align: 0.15em;
+  background: var(--accent-2); color: var(--bg);
+}
+
+@media (max-width: 36rem) {
+  .all-species-btn .label { display: none; }
+  .sheet.all-species .csv { margin-left: 0; }
+  .summary-meta { gap: 0 0.7rem; }
+}
+.tile-link { all: unset; box-sizing: border-box; background: var(--panel-2); border-radius: 0.7rem; padding: 0.75rem; cursor: pointer; }
+.tile-link:hover, .tile-link:focus-visible { outline: 2px solid var(--accent); }
+
+@media (max-width: 36rem) {
+  .sheet.all-species .segmented { flex: 1 1 100%; }
+  .sheet.all-species .segmented button { flex: 1; white-space: nowrap; padding-left: 0.3rem; padding-right: 0.3rem; }
+  .sheet.all-species .sheet-controls select { flex: 0 1 auto; max-width: 45%; }
+  .sheet.all-species .csv .label { display: none; }
+  .sheet.all-species .species-search { flex: 1 1 0; }
+}

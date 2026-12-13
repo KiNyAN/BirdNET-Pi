@@ -44,3 +44,25 @@ export interface SpeciesRecordings {
   date: string;
   recordings: Recording[];
 }
+
+export interface SpeciesSummaryRow {
+  common_name: string;
+  scientific_name: string;
+  count: number;
+  days: number;
+  first: string;
+  last: string;
+  /** Date the species was first detected at all, ignoring the `since` filter. */
+  first_ever: string;
+  max_confidence: number;
+  avg_confidence: number;
+}
+
+export interface SpeciesSummary {
+  since: string;
+  first_date: string | null;
+  last_date: string | null;
+  days: number;
+  total_count: number;
+  species: SpeciesSummaryRow[];
+}

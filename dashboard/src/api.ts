@@ -1,4 +1,4 @@
-import type { Detection, SpeciesRecordings, SpeciesRow, Summary } from './types';
+import type { Detection, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -38,6 +38,11 @@ export class Api {
 
   species(date: string, minConfidence: number) {
     return this.get<{ date: string; species: SpeciesRow[] }>('/api/v1/species', { date, min_confidence: minConfidence });
+  }
+
+  /** Every species in the database with totals; `since` (YYYY-MM-DD) limits it to recent days. */
+  allSpecies(since: string | undefined, minConfidence: number) {
+    return this.get<SpeciesSummary>('/api/v1/species/all', { since, min_confidence: minConfidence });
   }
 
   hourly(date: string, minConfidence: number) {

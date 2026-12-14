@@ -53,6 +53,13 @@ DATA_MODEL_VERSION=1
 
 BIRDWEATHER_ID=
 
+## BIRDWEATHER_THRESHOLD is the minimum confidence (0.0-1.0) a detection needs
+## before it is shared with BirdWeather. It is separate from CONFIDENCE, so the
+## station can keep more detections locally and only share the confident ones.
+## Recordings in which the privacy filter hears a human are never shared.
+
+BIRDWEATHER_THRESHOLD=0.85
+
 #-----------------------  Web Interface User Password  ------------------------#
 #____________________The variable below sets the 'birdnet'_____________________#
 #___________________user password for the Live Audio Stream,___________________#

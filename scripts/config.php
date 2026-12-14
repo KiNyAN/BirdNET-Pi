@@ -61,6 +61,10 @@ if(isset($_GET["latitude"])){
   $site_name = str_replace('"', "", $site_name);
   $site_name = str_replace('\'', "", $site_name);
   $birdweather_id = $_GET["birdweather_id"];
+  $birdweather_threshold = isset($_GET["birdweather_threshold"]) ? floatval($_GET["birdweather_threshold"]) : 0.85;
+  if($birdweather_threshold < 0.01 || $birdweather_threshold > 0.99) {
+    $birdweather_threshold = 0.85;
+  }
   $apprise_input = $_GET['apprise_input'];
   $apprise_notification_title = $_GET['apprise_notification_title'];
   $apprise_notification_body = htmlspecialchars_decode($_GET['apprise_notification_body'], ENT_QUOTES);
@@ -143,6 +147,11 @@ if(isset($_GET["latitude"])){
   $contents = preg_replace("/LATITUDE=.*/", "LATITUDE=$latitude", $contents);
   $contents = preg_replace("/LONGITUDE=.*/", "LONGITUDE=$longitude", $contents);
   $contents = preg_replace("/BIRDWEATHER_ID=.*/", "BIRDWEATHER_ID=$birdweather_id", $contents);
+  if(preg_match("/^BIRDWEATHER_THRESHOLD=/m", $contents)) {
+    $contents = preg_replace("/^BIRDWEATHER_THRESHOLD=.*/m", "BIRDWEATHER_THRESHOLD=$birdweather_threshold", $contents);
+  } else {
+    $contents = rtrim($contents, "\n") . "\nBIRDWEATHER_THRESHOLD=$birdweather_threshold\n";
+  }
   $contents = preg_replace("/APPRISE_NOTIFICATION_TITLE=.*/", "APPRISE_NOTIFICATION_TITLE=\"$apprise_notification_title\"", $contents);
   $contents = preg_replace("/APPRISE_NOTIFY_EACH_DETECTION=.*/", "APPRISE_NOTIFY_EACH_DETECTION=$apprise_notify_each_detection", $contents);
   $contents = preg_replace("/APPRISE_NOTIFY_NEW_SPECIES=.*/", "APPRISE_NOTIFY_NEW_SPECIES=$apprise_notify_new_species", $contents);
@@ -419,6 +428,11 @@ function runProcess() {
       <h2>BirdWeather</h2>
       <label for="birdweather_id">BirdWeather Token: </label>
       <input name="birdweather_id" type="text" value="<?php print($config['BIRDWEATHER_ID']);?>" /><br>
+      <label for="birdweather_threshold">Minimum Confidence for BirdWeather: </label>
+      <input name="birdweather_threshold" type="number" style="width:4em;" min="0.01" max="0.99" step="0.01" value="<?php print(isset($config['BIRDWEATHER_THRESHOLD']) && $config['BIRDWEATHER_THRESHOLD'] !== '' ? $config['BIRDWEATHER_THRESHOLD'] : '0.85');?>" /><br>
+      <p>Only detections at or above this confidence are shared with BirdWeather. This is separate from the
+        Minimum Confidence in Advanced Settings, which decides what is kept on this station. Recordings in which the
+        privacy filter (Advanced Settings &gt; Privacy Threshold) hears a human are never shared.</p>
            <p><a href="https://app.birdweather.com" target="_blank">BirdWeather.com</a> is a weather map for bird sounds. 
         Stations around the world supply audio and video streams to BirdWeather where they are then analyzed by BirdNET 
         and compared to eBird Grid data. BirdWeather catalogues the bird audio and spectrogram visualizations so that you 

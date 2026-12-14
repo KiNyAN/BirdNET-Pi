@@ -175,10 +175,35 @@ def get_birdweather_spool_dir():
     return os.path.join(conf['RECS_DIR'], 'BirdWeatherQueue')
 
 
+BIRDWEATHER_THRESHOLD_DEFAULT = 0.85
+
+
+def get_birdweather_threshold():
+    """Minimum confidence a detection needs to be shared with BirdWeather (separate from CONFIDENCE)."""
+    conf = get_settings()
+    try:
+        threshold = float(conf.get('BIRDWEATHER_THRESHOLD', '') or BIRDWEATHER_THRESHOLD_DEFAULT)
+    except ValueError:
+        threshold = BIRDWEATHER_THRESHOLD_DEFAULT
+    return min(max(threshold, 0.0), 1.0)
+
+
 def birdweather_payload(file: ParseFileName, detections: [Detection]):
-    """Build what BirdWeather needs from a recording, so the wav file can be deleted before uploading."""
+    """Build what BirdWeather needs from a recording, so the wav file can be deleted before uploading.
+
+    Only detections at or above BIRDWEATHER_THRESHOLD are shared, and nothing is shared from a recording
+    in which the privacy filter heard a human, because the whole recording is uploaded as soundscape.
+    """
     conf = get_settings()
     if conf['BIRDWEATHER_ID'] == "" or not detections:
+        return None
+    if getattr(file, 'human_detected', False):
+        log.info('BirdWeather: not uploading %s, a human was heard in the recording', os.path.basename(file.file_name))
+        return None
+    threshold = get_birdweather_threshold()
+    detections = [detection for detection in detections if detection.confidence >= threshold]
+    if not detections:
+        log.debug('BirdWeather: no detections at or above %.2f in %s', threshold, os.path.basename(file.file_name))
         return None
     try:
         data, samplerate = soundfile.read(file.file_name)

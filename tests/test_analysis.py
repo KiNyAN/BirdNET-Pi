@@ -197,3 +197,26 @@ class TestFilterHumans(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestHumanInRecording(unittest.TestCase):
+
+    def setUp(self):
+        self.test_file = ParseFileName('/tmp/2024-02-24-birdnet-16:19:37.wav')
+
+    def run_with(self, raw):
+        with patch('scripts.utils.helpers._load_settings', return_value=Settings.with_defaults()), \
+             patch('scripts.utils.analysis.loadCustomSpeciesList', return_value=[]), \
+             patch('scripts.utils.analysis.load_global_model'), \
+             patch('scripts.utils.analysis.readAudioData', return_value=[]), \
+             patch('scripts.utils.analysis.analyzeAudioData', return_value=(raw, [])):
+            return run_analysis(self.test_file)
+
+    def test_human_in_other_chunk_marks_recording(self):
+        detections = self.run_with({'0.0;3.0': [('Pica pica', 0.95)], '3.0;6.0': [('Human_Human', 0.0)]})
+        self.assertEqual(len(detections), 1)
+        self.assertTrue(self.test_file.human_detected)
+
+    def test_no_human(self):
+        self.run_with({'0.0;3.0': [('Pica pica', 0.95)]})
+        self.assertFalse(self.test_file.human_detected)

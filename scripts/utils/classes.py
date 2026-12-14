@@ -34,6 +34,8 @@ class ParseFileName:
         time_created = re.search('[0-9]+:[0-9]+:[0-9]+$', name).group()
         self.file_date = datetime.datetime.strptime(f'{date_created}T{time_created}', "%Y-%m-%dT%H:%M:%S")
         self.root = name
+        # set by run_analysis when the privacy filter heard a human somewhere in the recording
+        self.human_detected = False
 
         ident_match = re.search("RTSP_[0-9]+-", file_name)
         self.RTSP_id = ident_match.group() if ident_match is not None else ""

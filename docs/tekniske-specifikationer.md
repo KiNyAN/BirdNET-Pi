@@ -9,14 +9,14 @@ den platform.
 > API-nøgler, passwords) står aldrig her. De findes kun i konfigurationen på selve
 > Pi'en (`/etc/birdnet/birdnet.conf` og NetworkManager).
 
-Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detaljerne](#sådan-hentes-detaljerne).
+Værdierne er aflæst på Pi'en 2026-12-14. Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detaljerne](#sådan-hentes-detaljerne).
 
 ## Overblik
 
 | Område | Valg |
 |---|---|
-| Computer | Raspberry Pi 5 med aktiv køler |
-| Styresystem | Raspberry Pi OS Lite, 64-bit (aarch64) |
+| Computer | Raspberry Pi 5 Model B Rev 1.1, 1 GB RAM, aktiv køler |
+| Styresystem | Raspberry Pi OS Lite 64-bit (Debian 13 "trixie", aarch64) |
 | Optagelse | BOYA BY-M1 lavaliermikrofon via USB-lydkort, mono |
 | Analyse | BirdNET GLOBAL 6K V2.4 (TFLite) lokalt på Pi'en |
 | Web | Caddy med HTTPS (`tls internal`) på `https://fugle-pi.local` |
@@ -29,9 +29,10 @@ Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detalj
 
 | Komponent | Specifikation |
 |---|---|
-| Model | Raspberry Pi 5 *(RAM: udfyldes)* |
+| Model | Raspberry Pi 5 Model B Rev 1.1, 1 GB RAM (990 MiB synligt) |
 | Køling | Officiel aktiv køler |
-| Lager | microSD *(størrelse og mærke: udfyldes)* |
+| Lager | microSD, 64 GB (59,5 GiB) |
+| Swap | zram, 990 MiB (komprimeret i RAM) |
 | Strømforsyning | Fast netstrøm *(adapter: udfyldes, officiel 27 W USB-C anbefales)* |
 | Ur (RTC) | Intet RTC-batteri. Tiden kommer fra NTP, så tidsstempler kan være forkerte efter et strømsvigt uden netværk. |
 | Hostname / bruger | `fugle-pi` / `kinyan` (passwordless sudo, som installeren kræver) |
@@ -42,7 +43,7 @@ Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detalj
 |---|---|
 | Mikrofon | BOYA BY-M1 (ikke BY-M1S), rundtopfangende elektret-kondensator, 3,5 mm TRRS |
 | Mikrofonindstilling | Kontakten står på "Camera" (LR44-batteriet driver mikrofonens forforstærker) |
-| Lydkort | Generisk USB-til-3,5 mm-lydkort *(chip/USB-id: udfyldes)* |
+| Lydkort | Generisk USB-til-3,5 mm-lydkort, "AB13X USB Audio" (USB-id `0020:0b21`), ALSA card 0 |
 | Kanaler | Mono. `CHANNELS=1` anbefales i `birdnet.conf` (standard er 2). |
 | Optagelse | `arecord`, 48 kHz, filer på `RECORDING_LENGTH=15` sekunder |
 
@@ -58,7 +59,7 @@ Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detalj
 
 | Komponent | Specifikation |
 |---|---|
-| Wi-Fi | USB-adapter "Dual Band USB" med Realtek RTL8821CU (Wi-Fi 5 + Bluetooth, lille antenne) |
+| Wi-Fi | USB-adapter "Dual Band USB" med Realtek RTL8821CU (USB-id `0bda:c820`, Wi-Fi 5 + Bluetooth, lille antenne) |
 | Strømsparing | Wi-Fi powersave slået fra (`802-11-wireless.powersave 2` via `nmcli`) |
 | Indbygget Wi-Fi | Kan slås fra med `dtoverlay=disable-wifi` i `/boot/firmware/config.txt`, hvis adapteren bruges alene |
 | Kabelnet | Ikke muligt på placeringen |
@@ -67,12 +68,13 @@ Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detalj
 
 | Lag | Specifikation |
 |---|---|
-| OS | Raspberry Pi OS Lite 64-bit *(Debian-version og kerne: udfyldes)* |
+| OS | Raspberry Pi OS Lite 64-bit, Debian 13 "trixie" |
+| Kerne | Linux 6.18.65+rpt-rpi-2712 (aarch64) |
 | BirdNET-Pi | Denne fork, baseret på Nachtzuster (installeret med `newinstaller.sh`) |
-| Python | Virtuelt miljø i `~/BirdNET-Pi/birdnet`, pakker fra `requirements.txt` |
+| Python | 3.13.5, virtuelt miljø i `~/BirdNET-Pi/birdnet`, pakker fra `requirements.txt` |
 | Model | `BirdNET_GLOBAL_6K_V2.4_Model_FP16` (TFLite), artsfilter via "range model" |
 | Database | SQLite (`~/BirdNET-Pi/scripts/birds.db`) |
-| Webserver | Caddy + PHP-FPM |
+| Webserver | Caddy v2.11.9 + PHP-FPM |
 | Logning | Persistent journal (`/var/log/journal`), så logs overlever genstart |
 | Midlertidige filer | `StreamData` ligger på tmpfs (RAM) |
 
@@ -120,6 +122,8 @@ Adgang udefra er planlagt via Tailscale, uden portåbning i routeren.
 
 ## Ydeevne (målt)
 
+- Strøm og temperatur: `vcgencmd get_throttled` gav `0x0` (ingen underspænding eller throttling).
+- Hukommelse er den stramme ressource: 1 GB RAM, ca. 750 MiB i brug og 240 MiB til rådighed i drift (2026-12-14). Nye funktioner bør ikke tilføje tjenester, der kører hele tiden.
 - Analyse: ca. 0,43 s pr. 15-sekunders optagelse på Pi 5.
 - Test med afspillet musvit: fundet med 0,73 i sikkerhed.
 - Udklip gemmes i `~/BirdSongs/Extracted`.

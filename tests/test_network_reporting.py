@@ -9,7 +9,8 @@ import requests
 
 from scripts.utils import reporting
 from scripts.utils.helpers import network_available
-from tests.helpers import Settings
+from scripts.utils.classes import Detection, ParseFileName
+from tests.helpers import Settings, TESTDATA
 
 
 def response(status, json_data=None):
@@ -118,3 +119,41 @@ class TestBirdWeather(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestBirdWeatherFilter(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.settings = Settings.with_defaults()
+        self.settings.update({'RECS_DIR': self.tmp, 'BIRDWEATHER_ID': 'station'})
+        patcher = patch('scripts.utils.helpers._load_settings', return_value=self.settings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        wav = os.path.join(self.tmp, '2024-02-24-birdnet-16:19:37.wav')
+        os.symlink(os.path.join(TESTDATA, 'Pica pica_30s.wav'), wav)
+        self.file = ParseFileName(wav)
+
+    def detection(self, confidence, start=0.0):
+        return Detection(self.file.file_date, start, start + 3.0, 'Pica pica', 'Eurasian Magpie', confidence)
+
+    def test_only_confident_detections_are_shared(self):
+        payload = reporting.birdweather_payload(self.file, [self.detection(0.6), self.detection(0.85, 3.0),
+                                                            self.detection(0.95, 6.0)])
+        self.assertEqual([d['confidence'] for d in payload['detections']], [0.85, 0.95])
+
+    def test_nothing_shared_below_threshold(self):
+        self.assertIsNone(reporting.birdweather_payload(self.file, [self.detection(0.84)]))
+
+    def test_threshold_setting(self):
+        self.settings['BIRDWEATHER_THRESHOLD'] = '0.9'
+        self.assertIsNone(reporting.birdweather_payload(self.file, [self.detection(0.85)]))
+        self.settings['BIRDWEATHER_THRESHOLD'] = ''
+        self.assertIsNotNone(reporting.birdweather_payload(self.file, [self.detection(0.85)]))
+        self.settings['BIRDWEATHER_THRESHOLD'] = 'nonsense'
+        self.assertEqual(reporting.get_birdweather_threshold(), 0.85)
+
+    def test_nothing_shared_when_human_heard(self):
+        self.file.human_detected = True
+        self.assertIsNone(reporting.birdweather_payload(self.file, [self.detection(0.99)]))

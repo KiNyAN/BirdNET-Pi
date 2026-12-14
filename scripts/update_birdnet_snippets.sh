@@ -123,6 +123,11 @@ if ! grep -E '^RARE_SPECIES_THRESHOLD=' /etc/birdnet/birdnet.conf &>/dev/null;th
   echo "RARE_SPECIES_THRESHOLD=\"30\"" >> /etc/birdnet/birdnet.conf
 fi
 
+if ! grep -E '^BIRDWEATHER_THRESHOLD=' /etc/birdnet/birdnet.conf &>/dev/null;then
+  echo '## BIRDWEATHER_THRESHOLD is the minimum confidence a detection needs before it is shared with BirdWeather' >> /etc/birdnet/birdnet.conf
+  echo "BIRDWEATHER_THRESHOLD=0.85" >> /etc/birdnet/birdnet.conf
+fi
+
 if ! grep -E '^IMAGE_PROVIDER=' /etc/birdnet/birdnet.conf &>/dev/null;then
   if grep -E '^FLICKR_API_KEY=\S+' /etc/birdnet/birdnet.conf &>/dev/null;then
     PROVIDER=FLICKR

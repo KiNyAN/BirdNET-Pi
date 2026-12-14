@@ -156,6 +156,9 @@ def run_analysis(file):
     # Process audio data and get detections
     raw_detections, predicted_species_list = analyzeAudioData(audio_data, conf.getfloat('OVERLAP'), conf.getfloat('LATITUDE'),
                                                               conf.getfloat('LONGITUDE'), file.week)
+    # remember if a human was heard anywhere in this recording: BirdWeather gets the whole
+    # recording as soundscape, so it must not be uploaded even if the bird was in another chunk
+    file.human_detected = any(entries and entries[0][0] == 'Human_Human' for entries in raw_detections.values())
     confident_detections = []
     for time_slot, entries in raw_detections.items():
         sci_name, confidence = entries[0]

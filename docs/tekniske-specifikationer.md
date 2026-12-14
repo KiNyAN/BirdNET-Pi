@@ -9,7 +9,7 @@ den platform.
 > API-nøgler, passwords) står aldrig her. De findes kun i konfigurationen på selve
 > Pi'en (`/etc/birdnet/birdnet.conf` og NetworkManager).
 
-Værdierne er aflæst på Pi'en 2026-12-14. Felter markeret *(udfyldes)* er endnu ikke registreret. Se [Sådan hentes detaljerne](#sådan-hentes-detaljerne).
+Værdierne er aflæst på Pi'en 2026-12-14. Se [Sådan hentes detaljerne](#sådan-hentes-detaljerne) for at opdatere dem.
 
 ## Overblik
 
@@ -30,10 +30,10 @@ Værdierne er aflæst på Pi'en 2026-12-14. Felter markeret *(udfyldes)* er endn
 | Komponent | Specifikation |
 |---|---|
 | Model | Raspberry Pi 5 Model B Rev 1.1, 1 GB RAM (990 MiB synligt) |
-| Køling | Officiel aktiv køler |
+| Køling | Officiel Raspberry Pi 5 Active Cooler |
 | Lager | microSD, 64 GB (59,5 GiB) |
 | Swap | zram, 990 MiB (komprimeret i RAM) |
-| Strømforsyning | Fast netstrøm *(adapter: udfyldes, officiel 27 W USB-C anbefales)* |
+| Strømforsyning | Officiel Raspberry Pi 15 W USB-C (5 V / 3 A, EU), fast netstrøm. Med 15 W begrænser Pi 5 USB-portene til 600 mA i alt, hvilket rækker til lydkort og Wi-Fi-adapter. |
 | Ur (RTC) | Intet RTC-batteri. Tiden kommer fra NTP, så tidsstempler kan være forkerte efter et strømsvigt uden netværk. |
 | Hostname / bruger | `fugle-pi` / `kinyan` (passwordless sudo, som installeren kræver) |
 
@@ -135,7 +135,7 @@ Adgang udefra er planlagt via Tailscale, uden portåbning i routeren.
 
 ## Sådan hentes detaljerne
 
-Kør dette på Pi'en for at udfylde felterne markeret *(udfyldes)*. Outputtet
+Kør dette på Pi'en for at opdatere værdierne. Outputtet
 indeholder ingen hemmeligheder, men tjek det alligevel før det sættes ind her.
 
 ```sh

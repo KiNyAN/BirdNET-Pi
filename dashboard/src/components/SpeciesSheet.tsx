@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, type Api } from '../api';
 import { pct } from '../format';
-import type { Strings } from '../i18n';
+import type { Lang, Strings } from '../i18n';
 import type { Recording, SpeciesRecordings } from '../types';
 import { BirdImage } from './BirdImage';
 import { ConfirmDialog } from './ConfirmDialog';
+import { SpeciesFacts, SpeciesInfoPanel, useSpeciesInfo } from './SpeciesInfo';
 
 const PAGE = 30;
 type Sort = 'newest' | 'confidence';
@@ -17,12 +18,17 @@ interface Props {
   day: string;
   minConfidence: number;
   showImages: boolean;
+  lang: Lang;
+  /** Show the "About the species" tab with facts from Wikipedia/Wikidata. */
+  showInfo: boolean;
   onClose: () => void;
   onDeleted?: () => void;
 }
 
 /** Full-screen (phone) / modal (tablet, TV) list of every recording of one species. */
-export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, onClose, onDeleted }: Props) {
+export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, lang, showInfo, onClose, onDeleted }: Props) {
+  const [tab, setTab] = useState<'recordings' | 'info'>('recordings');
+  const info = useSpeciesInfo(sci, lang, showInfo);
   const [scope, setScope] = useState<'all' | 'day'>('all');
   const [sort, setSort] = useState<Sort>('newest');
   const [meta, setMeta] = useState<Omit<SpeciesRecordings, 'recordings'> | null>(null);
@@ -82,7 +88,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
     const obs = new IntersectionObserver((entries) => entries[0].isIntersecting && load(items.length), { rootMargin: '300px' });
     obs.observe(el);
     return () => obs.disconnect();
-  }, [hasMore, loading, items.length, load]);
+  }, [hasMore, loading, items.length, load, tab]);
 
   // Close on Escape and with the browser/phone back gesture; lock page scroll behind the sheet.
   useEffect(() => {
@@ -192,6 +198,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
           <div className="sheet-title">
             <h2>{meta?.common_name ?? commonName}</h2>
             <div className="sci">{sci}</div>
+            {showInfo && <SpeciesFacts info={info.info} s={s} lang={lang} onClick={() => setTab('info')} />}
             {meta && (
               <div className="sheet-stats muted small">
                 {s.recordings}: <b>{meta.total}</b> · max {pct(meta.max_confidence)}
@@ -205,6 +212,24 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
           </button>
         </header>
 
+        {showInfo && (
+          <div className="sheet-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === 'recordings'} className={tab === 'recordings' ? 'active' : ''} onClick={() => setTab('recordings')}>
+              {s.recordings}
+              {meta ? ` (${meta.total})` : ''}
+            </button>
+            <button role="tab" aria-selected={tab === 'info'} className={tab === 'info' ? 'active' : ''} onClick={() => setTab('info')}>
+              {s.aboutSpecies}
+            </button>
+          </div>
+        )}
+
+        {tab === 'info' ? (
+          <div className="sheet-body">
+            <SpeciesInfoPanel s={s} lang={lang} state={info} />
+          </div>
+        ) : (
+        <>
         <div className="sheet-controls">
           <div className="segmented" role="group">
             <button className={scope === 'all' ? 'active' : ''} onClick={() => setScope('all')}>
@@ -264,6 +289,8 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
           )}
           {loading && items.length === 0 && <p className="muted">{s.loading}</p>}
         </div>
+        </>
+        )}
       </div>
       {toDelete && (
         <ConfirmDialog

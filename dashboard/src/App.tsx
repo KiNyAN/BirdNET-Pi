@@ -131,6 +131,8 @@ export function App() {
           day={day}
           minConfidence={minConf}
           showImages={settings.showImages}
+          lang={settings.lang}
+          showInfo={settings.showSpeciesInfo}
           onClose={closeSheet}
           onDeleted={() => setDataVersion((v) => v + 1)}
         />

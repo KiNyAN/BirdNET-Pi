@@ -11,6 +11,7 @@ export interface Settings {
   scale: number;
   lang: Lang;
   showImages: boolean;
+  showSpeciesInfo: boolean;
   recentCount: number;
   apiBase: string;
   showSettingsButton: boolean;
@@ -24,6 +25,7 @@ export const DEFAULTS: Settings = {
   scale: 1,
   lang: 'da',
   showImages: true,
+  showSpeciesInfo: true,
   recentCount: 12,
   apiBase: '',
   showSettingsButton: true,
@@ -45,6 +47,7 @@ function sanitize(raw: Partial<Settings>): Settings {
     scale: clamp(Number(s.scale) || 1, 0.6, 3),
     lang: s.lang === 'en' ? 'en' : 'da',
     showImages: Boolean(s.showImages),
+    showSpeciesInfo: Boolean(s.showSpeciesInfo),
     recentCount: clamp(Math.round(Number(s.recentCount) || DEFAULTS.recentCount), 1, 100),
     apiBase: typeof s.apiBase === 'string' ? s.apiBase : '',
     showSettingsButton: Boolean(s.showSettingsButton),
@@ -62,6 +65,7 @@ function fromUrl(search: string): Partial<Settings> {
   if (p.has('scale')) out.scale = Number(p.get('scale'));
   if (p.has('lang')) out.lang = p.get('lang') as Lang;
   if (p.has('images')) out.showImages = p.get('images') !== '0';
+  if (p.has('info')) out.showSpeciesInfo = p.get('info') !== '0';
   if (p.has('recent')) out.recentCount = Number(p.get('recent'));
   if (p.has('api')) out.apiBase = p.get('api')!;
   if (p.has('settings')) out.showSettingsButton = p.get('settings') !== '0';
@@ -95,6 +99,7 @@ export function settingsToUrl(s: Settings): string {
   if (s.scale !== 1) p.set('scale', String(s.scale));
   if (s.lang !== DEFAULTS.lang) p.set('lang', s.lang);
   if (!s.showImages) p.set('images', '0');
+  if (!s.showSpeciesInfo) p.set('info', '0');
   if (s.recentCount !== DEFAULTS.recentCount) p.set('recent', String(s.recentCount));
   if (s.apiBase) p.set('api', s.apiBase);
   const url = new URL(window.location.href);

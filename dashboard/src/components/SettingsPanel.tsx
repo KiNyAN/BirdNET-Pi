@@ -93,6 +93,9 @@ export function SettingsPanel({ s, settings, onChange, onClose }: { s: Strings; 
         <label className="field inline">
           <input type="checkbox" checked={settings.showImages} onChange={(e) => set('showImages', e.target.checked)} /> {s.showImages}
         </label>
+        <label className="field inline">
+          <input type="checkbox" checked={settings.showSpeciesInfo} onChange={(e) => set('showSpeciesInfo', e.target.checked)} /> {s.showSpeciesInfo}
+        </label>
         <label className="field">
           {s.apiBase}
           <input type="text" placeholder="https://fugle-pi.local" value={settings.apiBase} onChange={(e) => set('apiBase', e.target.value.trim())} />

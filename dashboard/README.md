@@ -43,10 +43,33 @@ Without the dashboard, the same summary is available in a terminal on the Pi:
 ~/BirdNET-Pi/scripts/species_summary.sh 0 2026-12-01 # since a date
 ```
 
+## About the species
+
+The recordings window of a species has a second tab, *About the species* (*Om
+arten*), and a fact line next to the bird image (length and IUCN status). It shows:
+
+- length, wingspan and weight, and the global IUCN status, from
+  [Wikidata](https://www.wikidata.org) (CC0)
+- the article's introduction and the sections on identification and size,
+  behaviour and habitat, breeding and nesting, diet, and population and status,
+  from [Wikipedia](https://www.wikipedia.org) (CC BY-SA 4.0), with a link to the
+  full article
+
+The text is taken from the Wikipedia in the dashboard's language; a topic the
+Danish article lacks is filled in from English Wikipedia and marked as such.
+Section headings vary between articles, so a topic is matched by keywords in the
+heading (*Kendetegn*, *Levevis*, *Yngleforhold*, *Føde*, *Status* and so on); a
+topic no heading matches shows *Not covered in the Wikipedia article*.
+
+The browser fetches all of this directly from Wikimedia when the tab is opened.
+Nothing goes through or is stored on the BirdNET-Pi, and results are only kept in
+memory until the page is reloaded. The viewing device therefore needs internet
+access; the Pi does not. Turn it off in the settings or with `info=0`.
+
 ## Settings
 
 Click the ⚙ button (or press `s`) to choose and reorder panels, refresh interval,
-minimum confidence, text size, theme, language (Danish/English) and bird images.
+minimum confidence, text size, theme, language (Danish/English), bird images and species info.
 Settings are stored in the browser. *Copy URL with these settings* gives a link
 that reproduces the layout on another screen.
 
@@ -61,6 +84,7 @@ URL parameters override stored settings:
 | `scale`    | `1.5`                           | Text size multiplier                           |
 | `lang`     | `en`                            | `da` (default) or `en`                         |
 | `images`   | `0`                             | Hide bird photos                               |
+| `info`     | `0`                             | Hide *About the species* (no Wikipedia requests) |
 | `recent`   | `20`                            | Rows in *Recent detections*                    |
 | `api`      | `https://fugle-pi.local`        | Fetch data from another host                   |
 | `settings` | `0`                             | Hide the ⚙ button (press `s` to open anyway)   |

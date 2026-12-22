@@ -16,3 +16,6 @@ export function timeAgo(date: string, time: string, now: Date, s: Strings): stri
 }
 
 export const pct = (c: number) => `${Math.round(c * 100)}%`;
+
+/** One decimal, so records close to 100% can be told apart. */
+export const pctPrecise = (c: number, lang: string) => `${(c * 100).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;

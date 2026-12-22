@@ -144,6 +144,34 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     "total_count" => $total,
     "species" => $species,
   ]);
+} elseif ($requestUri === '/api/v1/achievements') {
+  // Every species ever detected with its highest-confidence detection, plus the species
+  // BirdNET's location model expects here during the year that are still missing.
+  // SQLite takes the other columns from the row holding MAX(Confidence).
+  $records = api_query('SELECT Sci_Name, Com_Name, Date, Time, File_Name, MAX(Confidence) AS Confidence
+                        FROM detections GROUP BY Sci_Name ORDER BY Confidence DESC');
+  $totals = [];
+  foreach (api_query('SELECT Sci_Name, COUNT(*) AS Count, MIN(Date) AS FirstDate FROM detections GROUP BY Sci_Name') as $row) {
+    $totals[$row['Sci_Name']] = $row;
+  }
+  $possible = get_possible_species();
+  $expected = $possible === null ? [] : array_column($possible, null, 'scientific_name');
+  $found = [];
+  foreach ($records as $row) {
+    $sci_name = $row['Sci_Name'];
+    $rec = format_detection($row);
+    $rec['file_exists'] = file_exists('.' . rawurldecode($rec['clip_url']));
+    $rec['count'] = (int)$totals[$sci_name]['Count'];
+    $rec['first_date'] = $totals[$sci_name]['FirstDate'];
+    $rec['expected'] = $possible === null ? null : isset($expected[$sci_name]);
+    $found[] = $rec;
+    unset($expected[$sci_name]);
+  }
+  sendJson([
+    "found" => $found,
+    // null when the list of possible species could not be computed
+    "missing" => $possible === null ? null : array_values($expected),
+  ]);
 } elseif ($requestUri === '/api/v1/hourly') {
   $date = api_date_param();
   $min_conf = api_float_param('min_confidence', 0.0);
@@ -275,6 +303,65 @@ function delete_recording() {
     return;
   }
   echo json_encode(["status" => "deleted", "rows" => $deleted, "date" => $date, "file_name" => $file_name]);
+}
+
+/**
+ * Species BirdNET's location model expects here at some point during the year, or null on failure.
+ * scripts/possible_species.py computes them from the coordinates in birdnet.conf. That loads
+ * Python and a model, so the result is cached until the configuration or the script changes.
+ */
+function get_possible_species() {
+  $script = __ROOT__ . '/scripts/possible_species.py';
+  $cache = __ROOT__ . '/scripts/possible_species.json';
+  $is_fresh = function () use ($script, $cache) {
+    clearstatcache();
+    return file_exists($cache) && filemtime($cache) >= max(filemtime('/etc/birdnet/birdnet.conf'), filemtime($script));
+  };
+  if (!$is_fresh()) {
+    // Don't hold up this browser's other requests while the model runs.
+    session_write_close();
+    // Several screens may ask at once; one run at a time is enough for a Pi with little memory.
+    $lock = fopen(sys_get_temp_dir() . '/birdnet_possible_species.lock', 'c');
+    if ($lock !== false) {
+      flock($lock, LOCK_EX);
+    }
+    if (!$is_fresh()) {
+      exec('sudo -u ' . escapeshellarg(get_user()) . ' timeout 60 ' . escapeshellarg(__ROOT__ . '/birdnet/bin/python3') . ' '
+           . escapeshellarg($script) . ' 2>&1', $output, $status);
+      if ($status !== 0) {
+        syslog(LOG_ERR, 'possible_species.py failed: ' . implode(' ', array_slice($output, -3)));
+      }
+    }
+    if ($lock !== false) {
+      fclose($lock);
+    }
+    if (!$is_fresh()) {
+      return null;
+    }
+  }
+  $species = json_decode(file_get_contents($cache), true);
+  if (!is_array($species)) {
+    return null;
+  }
+  // Species the user has excluded are never recorded, so they cannot be found.
+  $included = api_species_list('include_species_list.txt');
+  $excluded = api_species_list('exclude_species_list.txt');
+  return array_values(array_filter($species, function ($row) use ($included, $excluded) {
+    $sci_name = $row['scientific_name'];
+    return !isset($excluded[$sci_name]) && (count($included) === 0 || isset($included[$sci_name]));
+  }));
+}
+
+/** Scientific names (as keys) in one of BirdNET-Pi's "Sci name_Common name" list files. */
+function api_species_list($file_name) {
+  $path = __ROOT__ . '/' . $file_name;
+  $names = [];
+  if (file_exists($path)) {
+    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+      $names[explode('_', trim($line))[0]] = true;
+    }
+  }
+  return $names;
 }
 
 function sendResponse405() {

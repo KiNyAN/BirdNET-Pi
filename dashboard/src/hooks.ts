@@ -60,3 +60,60 @@ export function useNow(intervalMs = 15000) {
   }, [intervalMs]);
   return now;
 }
+
+/**
+ * Close behaviour for a full-screen list that a species sheet can open on top of: Escape, the
+ * back gesture and locked page scroll. Returns the function that closes the list. The species
+ * sheet pushes its own history entry; going back from it lands on ours again, so only close
+ * when ours is gone.
+ */
+export function useOverlayClose(key: string, childOpen: boolean, onClose: () => void) {
+  useEffect(() => {
+    const onPop = () => {
+      const state = window.history.state;
+      if (state?.[key] !== true && !state?.speciesSheet) onClose();
+    };
+    if (window.history.state?.[key] !== true) window.history.pushState({ [key]: true }, '');
+    window.addEventListener('popstate', onPop);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      document.body.style.overflow = overflow;
+    };
+  }, [key, onClose]);
+
+  const close = () => {
+    if (window.history.state?.[key] === true) window.history.back();
+    else onClose();
+  };
+
+  useEffect(() => {
+    if (childOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  return close;
+}
+
+/** True once the element has stayed in view for a moment, so fast scrolling loads nothing. */
+export function useSeen<T extends Element>() {
+  const ref = useRef<T | null>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen || !ref.current) return;
+    let timer = 0;
+    const obs = new IntersectionObserver((entries) => {
+      window.clearTimeout(timer);
+      if (entries[entries.length - 1].isIntersecting) timer = window.setTimeout(() => setSeen(true), 250);
+    });
+    obs.observe(ref.current);
+    return () => {
+      window.clearTimeout(timer);
+      obs.disconnect();
+    };
+  }, [seen]);
+  return [ref, seen] as const;
+}

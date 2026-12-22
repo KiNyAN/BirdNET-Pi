@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Api } from './api';
+import { AchievementsSheet } from './components/AchievementsSheet';
 import { AllSpeciesSheet } from './components/AllSpeciesSheet';
 import { SettingsPanel } from './components/SettingsPanel';
 import { SpeciesSheet } from './components/SpeciesSheet';
@@ -13,10 +14,12 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [date, setDate] = useState<string>(''); // '' = follow today
-  const [selected, setSelected] = useState<{ sci: string; name: string } | null>(null);
+  const [selected, setSelected] = useState<{ sci: string; name: string; fromAchievements?: boolean; tab?: 'recordings' | 'info' } | null>(null);
   const closeSheet = useCallback(() => setSelected(null), []);
   const [showAll, setShowAll] = useState(false);
   const closeAll = useCallback(() => setShowAll(false), []);
+  const [showAchievements, setShowAchievements] = useState(false);
+  const closeAchievements = useCallback(() => setShowAchievements(false), []);
   const [dataVersion, setDataVersion] = useState(0); // bumped after a deletion to refresh all panels
   const now = useNow();
   const s = t(settings.lang);
@@ -99,6 +102,9 @@ export function App() {
           <button className="all-species-btn" onClick={() => setShowAll(true)} title={s.allSpeciesTitle} aria-label={s.allSpeciesTitle}>
             ☰ <span className="label">{s.allSpecies}</span>
           </button>
+          <button className="all-species-btn" onClick={() => setShowAchievements(true)} title={s.achievementsTitle} aria-label={s.achievementsTitle}>
+            🏆 <span className="label">{s.achievements}</span>
+          </button>
           <span className="clock">{now.toLocaleTimeString(settings.lang === 'da' ? 'da-DK' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           {settings.showSettingsButton && (
             <button className="gear" onClick={() => setShowSettings(true)} title={s.settings} aria-label={s.settings}>
@@ -122,6 +128,18 @@ export function App() {
           onClose={closeAll}
         />
       )}
+      {showAchievements && (
+        <AchievementsSheet
+          api={api}
+          s={s}
+          lang={settings.lang}
+          showImages={settings.showImages}
+          dataVersion={dataVersion}
+          childOpen={selected !== null}
+          onSelect={(r, found) => setSelected({ sci: r.scientific_name, name: r.common_name, fromAchievements: true, tab: found ? 'recordings' : 'info' })}
+          onClose={closeAchievements}
+        />
+      )}
       {selected && (
         <SpeciesSheet
           api={api}
@@ -129,7 +147,8 @@ export function App() {
           sci={selected.sci}
           commonName={selected.name}
           day={day}
-          minConfidence={minConf}
+          minConfidence={selected.fromAchievements ? 0 : minConf}
+          initialTab={selected.tab}
           showImages={settings.showImages}
           lang={settings.lang}
           showInfo={settings.showSpeciesInfo}

@@ -244,3 +244,19 @@ class MDataModel1(MDataModel):
 
 class MDataModel2(MDataModel):
     model_name = 'BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16'
+
+
+def get_year_round_species(lat, lon, labels):
+    """All species that pass the occurrence threshold in at least one week, as (label, highest probability).
+
+    BirdNET's year has 48 weeks (4 per month). Sorted with the most likely species first.
+    """
+    conf = get_settings()
+    model_class = MDataModel1 if conf.getint('DATA_MODEL_VERSION') == 1 else MDataModel2
+    model = model_class(conf.getfloat('SF_THRESH'))
+    best = {}
+    for week in range(1, 49):
+        model.set_meta_data(lat, lon, week)
+        for probability, label in model.get_species_list_details(labels):
+            best[label] = max(best.get(label, 0.0), float(probability))
+    return sorted(best.items(), key=lambda item: item[1], reverse=True)

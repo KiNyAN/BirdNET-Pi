@@ -45,6 +45,27 @@ export interface SpeciesRecordings {
   recordings: Recording[];
 }
 
+/** A species' highest-confidence detection, for the achievements list. */
+export interface FoundSpecies extends Recording {
+  count: number;
+  first_date: string;
+  /** Whether BirdNET's location model expects the species here; null when that is unknown. */
+  expected: boolean | null;
+}
+
+export interface MissingSpecies {
+  common_name: string;
+  scientific_name: string;
+  /** Highest weekly occurrence probability during the year. */
+  probability: number;
+}
+
+export interface Achievements {
+  found: FoundSpecies[];
+  /** Possible species not detected yet, most likely first; null when they could not be computed. */
+  missing: MissingSpecies[] | null;
+}
+
 export interface SpeciesSummaryRow {
   common_name: string;
   scientific_name: string;

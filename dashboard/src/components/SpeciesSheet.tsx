@@ -21,13 +21,15 @@ interface Props {
   lang: Lang;
   /** Show the "About the species" tab with facts from Wikipedia/Wikidata. */
   showInfo: boolean;
+  /** Tab to open on; "info" only applies when `showInfo` is on. */
+  initialTab?: 'recordings' | 'info';
   onClose: () => void;
   onDeleted?: () => void;
 }
 
 /** Full-screen (phone) / modal (tablet, TV) list of every recording of one species. */
-export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, lang, showInfo, onClose, onDeleted }: Props) {
-  const [tab, setTab] = useState<'recordings' | 'info'>('recordings');
+export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, lang, showInfo, initialTab = 'recordings', onClose, onDeleted }: Props) {
+  const [tab, setTab] = useState<'recordings' | 'info'>(showInfo ? initialTab : 'recordings');
   const info = useSpeciesInfo(sci, lang, showInfo);
   const [scope, setScope] = useState<'all' | 'day'>('all');
   const [sort, setSort] = useState<Sort>('newest');
@@ -92,7 +94,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
 
   // Close on Escape and with the browser/phone back gesture; lock page scroll behind the sheet.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.confirm') && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.confirm') && close();
     const onPop = () => onClose();
     window.history.pushState({ speciesSheet: sci }, '');
     window.addEventListener('keydown', onKey);
@@ -199,7 +201,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
             <h2>{meta?.common_name ?? commonName}</h2>
             <div className="sci">{sci}</div>
             {showInfo && <SpeciesFacts info={info.info} s={s} lang={lang} onClick={() => setTab('info')} />}
-            {meta && (
+            {meta && meta.first && (
               <div className="sheet-stats muted small">
                 {s.recordings}: <b>{meta.total}</b> · max {pct(meta.max_confidence)}
                 <br />

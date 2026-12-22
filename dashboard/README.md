@@ -43,6 +43,28 @@ Without the dashboard, the same summary is available in a terminal on the Pi:
 ~/BirdNET-Pi/scripts/species_summary.sh 0 2026-12-01 # since a date
 ```
 
+## Achievements
+
+The 🏆 button in the top bar opens a list of the species found so far and those
+still missing:
+
+- **Found** – each species with its highest-confidence detection (confidence, date
+  and time) and a button that plays that recording. Every detection counts; the
+  minimum confidence in the settings is ignored. A species marked *Unexpected* is
+  not on the list of possible species, so it is worth a listen. If disk cleanup has
+  removed the clip, the record is shown without a play button.
+- **Not found yet** – greyed out below: the species BirdNET's location model expects
+  in at least one week of the year. Tap one to read about it.
+
+The progress bar counts every species found, out of those plus the missing ones.
+
+The possible species are computed on the Pi by `scripts/possible_species.py` from
+`LATITUDE`, `LONGITUDE`, `DATA_MODEL_VERSION` and `SF_THRESH` (*Species Occurrence
+Frequency Threshold*) in `birdnet.conf`; a lower threshold gives a longer list. It
+runs the first time the list is opened and after a configuration change, and the
+result is cached in `scripts/possible_species.json` (not in git, holds no
+coordinates). No extra service runs. Species on the excluded list are left out.
+
 ## About the species
 
 The recordings window of a species has a second tab, *About the species* (*Om
@@ -98,6 +120,7 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/detections?date=&limit=&offset=&min_confidence=&species=<Sci name>`
 - `/api/v1/species?date=&min_confidence=` – per-species count, max confidence, first/last time
 - `/api/v1/species/all?since=YYYY-MM-DD&min_confidence=` – every species in the database (or since a date): count, days, first/last, max/avg confidence
+- `/api/v1/achievements` – `found`: the best detection of every species with `count`, `first_date`, `file_exists` and `expected`; `missing`: possible species without detections (`null` if they could not be computed)
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
 - `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
 - `POST /api/v1/recordings/delete` with JSON `{"date": "YYYY-MM-DD", "file_name": "..."}` – deletes the database row, clip and spectrogram (basic auth `birdnet` + web password, JSON content type required)

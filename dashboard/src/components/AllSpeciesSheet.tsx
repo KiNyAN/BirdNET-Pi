@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Api } from '../api';
 import { localDateString, pct } from '../format';
+import { useOverlayClose } from '../hooks';
 import type { Strings } from '../i18n';
 import type { SpeciesSummary, SpeciesSummaryRow } from '../types';
 import { BirdImage } from './BirdImage';
@@ -67,34 +68,7 @@ export function AllSpeciesSheet({ api, s, lang, minConfidence, showImages, dataV
     };
   }, [api, period, minConfidence, dataVersion]);
 
-  // Close with Escape and the back gesture. A species sheet opened from here pushes its own
-  // history entry; going back from it lands on ours again, so only close when ours is gone.
-  useEffect(() => {
-    const onPop = () => {
-      const state = window.history.state;
-      if (state?.allSpecies !== true && !state?.speciesSheet) onClose();
-    };
-    if (window.history.state?.allSpecies !== true) window.history.pushState({ allSpecies: true }, '');
-    window.addEventListener('popstate', onPop);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('popstate', onPop);
-      document.body.style.overflow = overflow;
-    };
-  }, [onClose]);
-
-  const close = () => {
-    if (window.history.state?.allSpecies === true) window.history.back();
-    else onClose();
-  };
-
-  useEffect(() => {
-    if (childOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  const close = useOverlayClose('allSpecies', childOpen, onClose);
 
   const collator = useMemo(() => new Intl.Collator(lang === 'da' ? 'da' : 'en', { sensitivity: 'base' }), [lang]);
   const rows = useMemo(() => {

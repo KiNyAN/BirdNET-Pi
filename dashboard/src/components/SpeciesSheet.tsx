@@ -4,6 +4,7 @@ import { pct } from '../format';
 import type { Lang, Strings } from '../i18n';
 import type { Recording, SpeciesRecordings } from '../types';
 import { BirdImage } from './BirdImage';
+import { ClipSpectrogram } from './ClipSpectrogram';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RhythmPanel } from './RhythmPanel';
 import { SpeciesFacts, SpeciesInfoPanel, useSpeciesInfo } from './SpeciesInfo';
@@ -276,14 +277,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
                   <div className="muted small">{r.file_exists ? `${pct(r.confidence)} ${s.confidence}` : `${pct(r.confidence)} · ${s.fileDeleted}`}</div>
                 </div>
                 {r.file_exists && (
-                  <img
-                    className="rec-spec"
-                    src={api.url(r.spectrogram_url)}
-                    alt=""
-                    loading="lazy"
-                    onClick={() => toggle(i)}
-                    onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
-                  />
+                  <ClipSpectrogram src={api.url(r.spectrogram_url)} audio={playing === i ? audio.current : null} onClick={() => toggle(i)} />
                 )}
                 <button className="rec-delete" onClick={() => askDelete(r)} aria-label={s.deleteRecording} title={s.deleteRecording}>
                   🗑

@@ -19,7 +19,7 @@ Screen* to open it full-screen like an app.
 ## Panels
 
 Latest bird (photo, confidence, play clip) · overview tiles · activity per hour ·
-species of the day · recent detections · live spectrogram · live audio.
+species of the day · recent detections · live spectrogram · live audio · station health.
 A date picker in the top bar shows any earlier day. Tap a species to open all
 its recordings (all days, or only the selected day), sorted by newest or best
 confidence, with spectrograms and *Play all*. The 🗑 button deletes a
@@ -66,6 +66,27 @@ runs the first time the list is opened and after a configuration change, and the
 result is cached in `scripts/possible_species.json` (not in git, holds no
 coordinates). No extra service runs. Species on the excluded list are left out.
 
+## Station health
+
+The *Station health* panel (*Stationens helbred*) shows the state of the Pi:
+
+| Reading | ! Keep an eye on it | ! Problem |
+|---|---|---|
+| Time since the last recording | over 1 minute (or 3 recording lengths) | over 10 minutes |
+| Free space | `PURGE_THRESHOLD` reached | 98% used |
+| Free space with `FULL_DISK=keep` | 10 points below `PURGE_THRESHOLD` | `PURGE_THRESHOLD` reached, recording stops |
+| CPU temperature | 70 °C | 80 °C, the Pi slows down |
+| Wi-Fi signal | below -70 dBm | below -80 dBm |
+
+*Last recording* is about sound arriving from the microphone, not about detections, so
+it stays fresh on a quiet night. After a restart without a working microphone it falls
+back to the time of the latest detection. Where the nightly backup is set up, the panel
+also shows when the PC last copied one.
+
+Problems with recording, disk or temperature, and an overdue backup, are repeated at the
+top of the dashboard. Weak Wi-Fi is only shown in the panel. Hide the panel in the
+settings to turn off the alerts too. The Wi-Fi network's name is never sent.
+
 ## About the species
 
 The recordings window of a species has a second tab, *About the species* (*Om
@@ -100,7 +121,7 @@ URL parameters override stored settings:
 
 | Parameter  | Example                         | Meaning                                        |
 |------------|---------------------------------|------------------------------------------------|
-| `widgets`  | `latest,stats,species,recent`   | Panels in order: `latest`, `stats`, `hourly`, `species`, `recent`, `spectrogram`, `audio` |
+| `widgets`  | `latest,stats,species,recent`   | Panels in order: `latest`, `stats`, `hourly`, `species`, `recent`, `spectrogram`, `audio`, `health` |
 | `refresh`  | `30`                            | Seconds between updates (5–3600)               |
 | `minconf`  | `0.6`                           | Only show detections at or above this          |
 | `theme`    | `light`                         | `dark` (default) or `light`                    |
@@ -122,6 +143,7 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/species?date=&min_confidence=` – per-species count, max confidence, first/last time
 - `/api/v1/species/all?since=YYYY-MM-DD&min_confidence=` – every species in the database (or since a date): count, days, first/last, max/avg confidence
 - `/api/v1/achievements` – `found`: the best detection of every species with `count`, `first_date`, `file_exists` and `expected`; `missing`: possible species without detections (`null` if they could not be computed)
+- `/api/v1/health` – `disk`, `temperature_c`, `wifi` and `recording` (`age_seconds` since the last recording); readings that are unavailable are `null`
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
 - `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
 - `POST /api/v1/recordings/delete` with JSON `{"date": "YYYY-MM-DD", "file_name": "..."}` – deletes the database row, clip and spectrogram (basic auth `birdnet` + web password, JSON content type required)

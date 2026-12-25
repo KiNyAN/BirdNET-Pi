@@ -2,6 +2,7 @@
 
 define('__ROOT__', dirname(dirname(__FILE__)));
 require_once(__ROOT__ . '/scripts/common.php');
+require_once(__ROOT__ . '/scripts/station_health.php');
 
 $config = get_config();
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -171,6 +172,38 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     "found" => $found,
     // null when the list of possible species could not be computed
     "missing" => $possible === null ? null : array_values($expected),
+  ]);
+} elseif ($requestUri === '/api/v1/health') {
+  // Free disk space, temperature, Wi-Fi signal and time since the last recording.
+  set_timezone();
+  $length = isset($config['RECORDING_LENGTH']) ? (int)$config['RECORDING_LENGTH'] : 0;
+  $length = $length > 0 ? $length : 15;
+  $last = health_last_recording($config['RECS_DIR'] . '/StreamData', $length);
+  $source = 'recording';
+  if ($last === null) {
+    // StreamData is in RAM and empty after a restart: the latest detection is then the last sign of life.
+    $latest = api_query('SELECT Date, Time FROM detections ORDER BY Date DESC, Time DESC LIMIT 1');
+    $time = count($latest) ? strtotime($latest[0]['Date'] . ' ' . $latest[0]['Time']) : false;
+    $last = $time === false ? null : $time;
+    $source = $last === null ? null : 'detection';
+  }
+  $disk = health_disk('.');
+  if ($disk !== null) {
+    $threshold = isset($config['PURGE_THRESHOLD']) ? (int)$config['PURGE_THRESHOLD'] : 0;
+    $disk['threshold_percent'] = $threshold > 0 ? $threshold : 95;
+    // At the threshold disk_check.sh either deletes old recordings or stops recording.
+    $disk['when_full'] = isset($config['FULL_DISK']) && $config['FULL_DISK'] === 'keep' ? 'stop' : 'purge';
+  }
+  sendJson([
+    "disk" => $disk,
+    "temperature_c" => health_temperature(),
+    "wifi" => health_wifi(),
+    "recording" => [
+      // An age rather than a time, so the viewing device's clock does not matter.
+      "age_seconds" => $last === null ? null : max(0, time() - $last),
+      "source" => $source,
+      "length_seconds" => $length,
+    ],
   ]);
 } elseif ($requestUri === '/api/v1/hourly') {
   $date = api_date_param();

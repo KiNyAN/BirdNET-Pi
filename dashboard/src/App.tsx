@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Api } from './api';
 import { AchievementsSheet } from './components/AchievementsSheet';
 import { AllSpeciesSheet } from './components/AllSpeciesSheet';
+import { HealthWidget } from './components/HealthWidget';
 import { SettingsPanel } from './components/SettingsPanel';
 import { SpeciesSheet } from './components/SpeciesSheet';
 import { AudioWidget, HourlyWidget, LatestWidget, RecentWidget, SpeciesWidget, SpectrogramWidget, StatsWidget } from './components/Widgets';
 import { localDateString } from './format';
+import { healthItems } from './health';
 import { usePolling, useNow } from './hooks';
 import { t } from './i18n';
 import { loadSettings, saveSettings, type Settings, type WidgetId } from './settings';
@@ -52,6 +54,13 @@ export function App() {
   const detections = usePolling(() => api.detections(day, settings.recentCount, minConf), refresh, [api, day, settings.recentCount, minConf, dataVersion]);
   const species = usePolling(() => api.species(day, minConf), refresh, [api, day, minConf, dataVersion]);
   const hourly = usePolling(() => api.hourly(day, minConf), refresh, [api, day, minConf, dataVersion]);
+  // Hiding the health panel also turns off its requests and the alerts at the top.
+  const showHealth = settings.widgets.includes('health');
+  const health = usePolling(async () => (showHealth ? api.health() : null), refresh, [api, showHealth]);
+  const backup = usePolling(async () => (showHealth ? api.backup().catch(() => null) : null), Math.max(refresh, 300), [api, showHealth]);
+  const healthAge = health.updatedAt ? Math.max(0, (now.getTime() - health.updatedAt.getTime()) / 1000) : 0;
+  const healthRows = health.data && !health.error ? healthItems(health.data, backup.data, healthAge, now, s, settings.lang) : null;
+  const alerts = (healthRows ?? []).filter((item) => item.alert);
 
   useEffect(() => {
     if (summary.data) document.title = `${summary.data.site_name} – dashboard`;
@@ -86,6 +95,8 @@ export function App() {
         return <SpectrogramWidget key={w} api={api} s={s} refreshSeconds={refresh} />;
       case 'audio':
         return <AudioWidget key={w} api={api} s={s} />;
+      case 'health':
+        return <HealthWidget key={w} s={s} items={healthRows} failed={health.error !== null} />;
     }
   };
 
@@ -114,6 +125,13 @@ export function App() {
         </div>
       </header>
       {offline && <div className="banner">{s.offline}</div>}
+      {alerts.length > 0 && (
+        <div className={`health-alert ${alerts.some((item) => item.level === 'bad') ? 'bad' : ''}`} role="alert">
+          {alerts.map((item) => (
+            <p key={item.id}>⚠️ {item.alert}</p>
+          ))}
+        </div>
+      )}
       <main className="grid">{settings.widgets.map(render)}</main>
       {showAll && (
         <AllSpeciesSheet

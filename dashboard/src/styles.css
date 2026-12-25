@@ -472,5 +472,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .reference h3 { margin: 0.25rem 0 0.2rem; font-size: 1.05rem; color: var(--accent); }
 .reference p { margin: 0.5rem 0 0; }
 .reference a { color: var(--accent); }
-.reference .rec-spec { cursor: default; }
+.reference .clip-spec { overflow: hidden; border-radius: 0.35rem; }
+.full-spec { position: absolute; inset: 0; background: #000; pointer-events: none; }
+.full-spec img { display: block; height: 100%; max-width: none; }
 .reference-failed { color: var(--bad); }

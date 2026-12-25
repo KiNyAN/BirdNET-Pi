@@ -159,7 +159,10 @@ export interface ReferenceRecording {
   license_url: string | null;
   page_url: string;
   audio_url: string;
+  /** Small image of the first 10 seconds. */
   spectrogram_url: string | null;
+  /** Large image of the whole recording, 250 px per second. */
+  full_spectrogram_url: string | null;
 }
 
 export interface ReferenceSounds {

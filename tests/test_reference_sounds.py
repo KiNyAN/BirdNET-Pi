@@ -30,7 +30,7 @@ def search(sci_name, answers):
 def row(xc_id, kind, gen='Parus', sp='major', **extra):
     return {'id': str(xc_id), 'gen': gen, 'sp': sp, 'type': kind, 'file': f'https://xeno-canto.org/{xc_id}/download',
             'length': '0:20', 'cnt': 'Denmark', 'rec': 'Example Recordist', 'also': [''],
-            'lic': '//creativecommons.org/licenses/by-nc-sa/4.0/', 'sono': {'med': f'//xeno-canto.org/{xc_id}.png'}, **extra}
+            'lic': '//creativecommons.org/licenses/by-nc-sa/4.0/', 'sono': {'med': f'//xeno-canto.org/{xc_id}.png', 'large': f'//xeno-canto.org/{xc_id}-full.png'}, **extra}
 
 
 @unittest.skipUnless(shutil.which('php'), 'php is not installed')
@@ -38,20 +38,32 @@ class TestReferenceSounds(unittest.TestCase):
 
     def test_nearby_is_enough(self):
         rows = [row(1, 'song, call'), row(2, 'song', also=['Turdus merula']), row(3, 'song', length='1:20'), row(4, 'song'),
-                row(5, 'call'), row(6, 'song', file=''), row(7, 'begging call'), row(8, 'song', sp='majoroides'),
+                row(5, 'call'), row(10, 'song, call', rec='Second'), row(11, 'call', rec='Second'), row(6, 'song', file=''), row(7, 'begging call'), row(8, 'song', sp='majoroides'),
                 row(9, 'song', status='questioned')]
         result, queries = search('Parus major', {'box:': rows})
         self.assertEqual(len(queries), 1)
-        self.assertEqual([(r['id'], r['kind']) for r in result['recordings']], [('4', 'song'), ('3', 'song'), ('5', 'call')])
+        self.assertEqual([(r['id'], r['kind']) for r in result['recordings']], [('4', 'song'), ('10', 'song'), ('5', 'call'), ('11', 'call')])
         self.assertIsNone(result['xc_name'])
         first = result['recordings'][0]
         self.assertEqual(first['license_url'], 'https://creativecommons.org/licenses/by-nc-sa/4.0/')
         self.assertEqual(first['spectrogram_url'], 'https://xeno-canto.org/4.png')
+        self.assertEqual(first['full_spectrogram_url'], 'https://xeno-canto.org/4-full.png')
+
+    def test_same_person_is_the_last_resort(self):
+        rows = [row(1, 'song'), row(2, 'song', length='1:20'), row(3, 'call')]
+        result, queries = search('Parus major', {'box:': rows})
+        self.assertEqual(len(queries), 3)
+        self.assertEqual([r['id'] for r in result['recordings']], ['1', '2', '3'])
         self.assertEqual(result['recordings'][1]['seconds'], 80)
+
+    def test_other_people_across_kinds(self):
+        rows = [row(1, 'song'), row(2, 'song', rec='Second'), row(3, 'call'), row(4, 'call', rec='Third', length='0:40')]
+        result, _ = search('Parus major', {'box:': rows})
+        self.assertEqual([r['id'] for r in result['recordings']], ['1', '2', '4', '3'])
 
     def test_widens_for_missing_kind(self):
         result, queries = search('Parus major', {'box:': [row(1, 'song')], 'area:europe': [row(1, 'song'), row(2, 'song'), row(3, 'call')]})
-        self.assertEqual(len(queries), 2)
+        self.assertEqual(len(queries), 3)
         # no duplicate of 1, and the nearest first
         self.assertEqual([r['id'] for r in result['recordings']], ['1', '2', '3'])
 

@@ -3,6 +3,8 @@ import type { Api } from '../api';
 import { pct } from '../format';
 import type { Strings } from '../i18n';
 import type { Recording, ReferenceSounds } from '../types';
+import { ClipSpectrogram } from './ClipSpectrogram';
+import { ReferenceSpectrogram } from './ReferenceSpectrogram';
 
 const OWN = 'own';
 const duration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -76,7 +78,13 @@ export function ReferencePanel({ api, s, sci, onPlay }: { api: Api; s: Strings; 
     a.play().catch(fail);
   };
 
-  const row = (id: string, url: string, title: string, detail: React.ReactNode, image: string | null) => (
+  const row = (
+    id: string,
+    url: string,
+    title: string,
+    detail: React.ReactNode,
+    image: (audio: HTMLAudioElement | null, onClick: () => void) => React.ReactNode,
+  ) => (
     <li key={id} className={playing === id ? 'playing' : ''}>
       <button className="clip" onClick={() => toggle(id, url)} aria-label={`${playing === id ? s.stop : s.play}: ${title}`}>
         {playing === id ? '■' : '▶'}
@@ -88,7 +96,7 @@ export function ReferencePanel({ api, s, sci, onPlay }: { api: Api; s: Strings; 
         <div className="muted small">{detail}</div>
         {failed === id && <div className="small reference-failed">{s.referencePlayError}</div>}
       </div>
-      {image && <img className="rec-spec" src={image} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+      {image(playing === id ? audio.current : null, () => toggle(id, url))}
     </li>
   );
 
@@ -96,7 +104,9 @@ export function ReferencePanel({ api, s, sci, onPlay }: { api: Api; s: Strings; 
     <section className="reference">
       <h3>{s.reference}</h3>
       <ul className="rec-list">
-        {own && row(OWN, api.url(own.clip_url), s.referenceOwn, `${own.date} ${own.time.slice(0, 5)} · ${pct(own.confidence)} ${s.confidence}`, api.url(own.spectrogram_url))}
+        {own && row(OWN, api.url(own.clip_url), s.referenceOwn, `${own.date} ${own.time.slice(0, 5)} · ${pct(own.confidence)} ${s.confidence}`, (a, onClick) => (
+          <ClipSpectrogram src={api.url(own.spectrogram_url)} audio={a} onClick={onClick} />
+        ))}
         {sounds?.recordings.map((r) =>
           row(
             r.id,
@@ -113,7 +123,8 @@ export function ReferencePanel({ api, s, sci, onPlay }: { api: Api; s: Strings; 
                 XC{r.id}
               </a>
             </>,
-            r.spectrogram_url,
+            (a, onClick) =>
+              r.spectrogram_url && <ReferenceSpectrogram src={r.spectrogram_url} fullSrc={r.full_spectrogram_url} audio={a} onClick={onClick} />,
           ),
         )}
       </ul>

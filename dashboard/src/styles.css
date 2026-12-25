@@ -239,6 +239,9 @@ html { -webkit-text-size-adjust: 100%; }
 .rec-main { flex: 1; min-width: 0; }
 .rec-when { font-variant-numeric: tabular-nums; }
 .rec-spec { width: 11rem; height: 3.6rem; object-fit: cover; border-radius: 0.35rem; background: #000; cursor: pointer; flex-shrink: 0; }
+.clip-spec { position: relative; flex-shrink: 0; }
+.clip-spec .rec-spec { display: block; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 2px 1px rgb(0 0 0 / 0.6); pointer-events: none; visibility: hidden; }
 .clip:disabled { opacity: 0.35; cursor: default; }
 .load-more { display: block; margin: 0.75rem auto 0; }
 .center { text-align: center; }

@@ -22,7 +22,7 @@ Latest bird (photo, confidence, play clip) · overview tiles · activity per hou
 species of the day · recent detections · live spectrogram · live audio · station health.
 A date picker in the top bar shows any earlier day. Tap a species to open all
 its recordings (all days, or only the selected day), sorted by newest or best
-confidence, with spectrograms and *Play all*. The 🗑 button deletes a
+confidence, with spectrograms and *Play all*. While a clip plays, a white line moves across its spectrogram. The 🗑 button deletes a
 misidentified recording after a confirmation (requires the BirdNET-Pi login:
 user `birdnet` and the web password from Settings).
 

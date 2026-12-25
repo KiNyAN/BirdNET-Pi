@@ -1,4 +1,4 @@
-import type { Achievements, BackupStatus, Detection, Health, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
+import type { Achievements, BackupStatus, Calendar, Detection, Health, Rhythm, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -58,6 +58,16 @@ export class Api {
   /** Backup status; fails on a station without the backup feature. */
   backup() {
     return this.get<BackupStatus>('/api/v1/backup');
+  }
+
+  /** Detections of a species per hour of the day, with sunrise and sunset. Dates are inclusive. */
+  rhythm(species: string, period: { from?: string; to?: string }, minConfidence: number) {
+    return this.get<Rhythm>('/api/v1/rhythm', { species, ...period, min_confidence: minConfidence });
+  }
+
+  /** Activity per species and ISO week; without a year, the current one. */
+  calendar(year: number | undefined, minConfidence: number) {
+    return this.get<Calendar>('/api/v1/calendar', { year, min_confidence: minConfidence });
   }
 
   hourly(date: string, minConfidence: number) {

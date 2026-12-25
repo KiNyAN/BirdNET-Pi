@@ -65,6 +65,25 @@ runs the first time the list is opened and after a configuration change, and the
 result is cached in `scripts/possible_species.json` (not in git, holds no
 coordinates). No extra service runs. Species on the excluded list are left out.
 
+## Daily rhythm and year calendar
+
+The recordings window of a species has a *Daily rhythm* tab (*Døgnrytme*): detections
+per hour of the day on a background showing daylight, for the whole period, the last 30
+days or one month. It also shows the busiest hour and how long before or after sunrise
+the first detection of the day typically (median) comes; that needs at least three days
+and is left out for species mostly heard at night. Sunrise and sunset are computed on the
+Pi from `LATITUDE` and `LONGITUDE`; the coordinates themselves are not sent. A long
+period mixes early and late sunrises, so a single month gives the sharpest picture.
+
+The 📅 button opens the *Year calendar* (*Årskalender*): one row per species and one
+column per ISO week. The colour shows on how large a share of the week's days with data
+the species was heard, so a week in which the station was partly off is not shown as
+quieter. Point at or tap a week for the numbers; tap a species to see its daily rhythm.
+
+Weeks without data are hatched rather than shown as silence. The database does not log
+when the station was recording, so a day counts as having data when at least one bird of
+any species was detected. A day off for some hours still counts as a day with data.
+
 ## Station health
 
 The *Station health* panel (*Stationens helbred*) shows the state of the Pi:
@@ -144,6 +163,8 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/achievements` – `found`: the best detection of every species with `count`, `first_date`, `file_exists` and `expected`; `missing`: possible species without detections (`null` if they could not be computed)
 - `/api/v1/health` – `disk`, `temperature_c`, `wifi` and `recording` (`age_seconds` since the last recording); readings that are unavailable are `null`
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
+- `/api/v1/rhythm?species=<Sci name>&from=&to=&min_confidence=` – 24 hours with `count` and `days`, the `sun`'s earliest and latest rise and set and `first_after_sunrise` (median), all in minutes
+- `/api/v1/calendar?year=&min_confidence=` – ISO weeks with `recorded_days`, and per species `week_days` and `week_counts`
 - `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
 - `POST /api/v1/recordings/delete` with JSON `{"date": "YYYY-MM-DD", "file_name": "..."}` – deletes the database row, clip and spectrogram (basic auth `birdnet` + web password, JSON content type required)
 - `/api/v1/image/<Sci name>` – bird photo (existing endpoint)

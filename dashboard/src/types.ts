@@ -111,3 +111,40 @@ export interface BackupStatus {
   last_fetched: number | null;
   warning: 'not_created' | 'never_fetched' | 'not_fetched' | null;
 }
+
+/** When during the day a species is heard. Times are minutes after local midnight. */
+export interface Rhythm {
+  scientific_name: string;
+  /** Days in the period with any detection of any species. */
+  recorded_days: number;
+  /** Months (YYYY-MM) in which the species was heard, newest first. */
+  months: string[];
+  total: number;
+  days: number;
+  hours: { count: number; days: number }[];
+  /** Earliest and latest sunrise and sunset in the period; null without coordinates. */
+  sun: { sunrise: [number, number]; sunset: [number, number] } | null;
+  /** Median minutes from sunrise to the day's first detection (negative = before sunrise). */
+  first_after_sunrise: number | null;
+}
+
+export interface CalendarRow {
+  common_name: string;
+  scientific_name: string;
+  first: string;
+  last: string;
+  days: number;
+  count: number;
+  /** Per week: days the species was heard, and detections. */
+  week_days: number[];
+  week_counts: number[];
+}
+
+export interface Calendar {
+  today: string;
+  years: number[];
+  year: number;
+  /** ISO weeks; `recorded_days` is 0 when the station has no data from that week. */
+  weeks: { week: number; start: string; recorded_days: number }[];
+  species: CalendarRow[];
+}

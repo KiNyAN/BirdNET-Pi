@@ -3,6 +3,7 @@
 define('__ROOT__', dirname(dirname(__FILE__)));
 require_once(__ROOT__ . '/scripts/common.php');
 require_once(__ROOT__ . '/scripts/station_health.php');
+require_once(__ROOT__ . '/scripts/activity_patterns.php');
 
 $config = get_config();
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -255,6 +256,40 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     "date" => $params[':date'] ?? 'all',
     "recordings" => $recordings,
   ]);
+} elseif ($requestUri === '/api/v1/rhythm') {
+  // Detections of one species per hour of the day, compared with sunrise and sunset.
+  if (!isset($_GET['species']) || $_GET['species'] === '') {
+    sendBadRequest("species is required");
+  }
+  set_timezone();
+  $from = isset($_GET['from']) && $_GET['from'] !== '' ? api_date_param('from') : '0000-00-00';
+  $to = isset($_GET['to']) && $_GET['to'] !== '' ? api_date_param('to') : '9999-12-31';
+  $rows = api_query('SELECT Date, CAST(substr(Time, 1, 2) AS INTEGER) AS Hour, COUNT(*) AS Count, MIN(Time) AS First
+                     FROM detections WHERE Sci_Name = :sci_name AND Confidence >= :min_conf AND Date BETWEEN :from AND :to
+                     GROUP BY Date, Hour ORDER BY Date, Hour',
+                    [':sci_name' => $_GET['species'], ':min_conf' => api_float_param('min_confidence', 0.0), ':from' => $from, ':to' => $to]);
+  $recorded = api_query('SELECT COUNT(DISTINCT Date) AS Days FROM detections WHERE Date BETWEEN :from AND :to', [':from' => $from, ':to' => $to]);
+  $months = api_query('SELECT DISTINCT substr(Date, 1, 7) AS Month FROM detections WHERE Sci_Name = :sci_name ORDER BY Month DESC',
+                      [':sci_name' => $_GET['species']]);
+  sendJson(array_merge(
+    ["scientific_name" => $_GET['species'], "recorded_days" => (int)$recorded[0]['Days'], "months" => array_column($months, 'Month')],
+    build_rhythm($rows, $config['LATITUDE'] ?? null, $config['LONGITUDE'] ?? null)
+  ));
+} elseif ($requestUri === '/api/v1/calendar') {
+  // On how many days of each ISO week every species was heard.
+  set_timezone();
+  $today = api_today();
+  $year = api_int_param('year', (int)date('o', strtotime($today)), 2000, 2200);
+  list($from, $to) = calendar_range($year);
+  $all_dates = array_column(api_query("SELECT DISTINCT Date FROM detections WHERE Date LIKE '____-__-__' ORDER BY Date"), 'Date');
+  $dates = array_values(array_filter($all_dates, function ($date) use ($from, $to) {
+    return $date >= $from && $date <= $to;
+  }));
+  $rows = api_query('SELECT Sci_Name, MAX(Com_Name) AS Com_Name, Date, COUNT(*) AS Count FROM detections
+                     WHERE Date BETWEEN :from AND :to AND Confidence >= :min_conf
+                     GROUP BY Sci_Name, Date ORDER BY Date',
+                    [':from' => $from, ':to' => $to, ':min_conf' => api_float_param('min_confidence', 0.0)]);
+  sendJson(array_merge(["today" => $today, "years" => calendar_years($all_dates)], build_calendar($year, $dates, $rows)));
 } else {
   http_response_code(404);
   echo "Error 404! No route found!";
@@ -422,14 +457,14 @@ function api_today() {
   return $rows[0]['Today'];
 }
 
-function api_date_param() {
-  if (!isset($_GET['date']) || $_GET['date'] === '' || $_GET['date'] === 'today') {
+function api_date_param($name = 'date') {
+  if (!isset($_GET[$name]) || $_GET[$name] === '' || $_GET[$name] === 'today') {
     return api_today();
   }
-  $date = $_GET['date'];
+  $date = $_GET[$name];
   $parsed = DateTime::createFromFormat('Y-m-d', $date);
   if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
-    sendBadRequest("date must be YYYY-MM-DD");
+    sendBadRequest("$name must be YYYY-MM-DD");
   }
   return $date;
 }

@@ -6,6 +6,7 @@ import type { Recording, SpeciesRecordings } from '../types';
 import { BirdImage } from './BirdImage';
 import { ClipSpectrogram } from './ClipSpectrogram';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ReferencePanel } from './ReferencePanel';
 import { RhythmPanel } from './RhythmPanel';
 import { SpeciesFacts, SpeciesInfoPanel, useSpeciesInfo } from './SpeciesInfo';
 
@@ -234,6 +235,7 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
 
         {tab === 'info' ? (
           <div className="sheet-body">
+            <ReferencePanel api={api} s={s} sci={sci} onPlay={stop} />
             <SpeciesInfoPanel s={s} lang={lang} state={info} />
           </div>
         ) : tab === 'rhythm' ? (

@@ -127,6 +127,12 @@ IMAGE_PROVIDER=WIKIPEDIA
 FLICKR_API_KEY=
 FLICKR_FILTER_EMAIL=
 
+#-------------------------  xeno-canto API Configuration  ----------------------#
+## If XENO_CANTO_API_KEY is set, the dashboard can play reference recordings of a
+## species from xeno-canto.org. The key is free: https://xeno-canto.org/account
+
+XENO_CANTO_API_KEY=
+
 #----------------------  Site to pull info from Images  ------------------------#
 ## ALLABOUTBIRDS or EBIRD
 ## default ALLABOUTBIRDS, EBIRD better for eurasian locations

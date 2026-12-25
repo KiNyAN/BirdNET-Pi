@@ -128,6 +128,11 @@ if ! grep -E '^BIRDWEATHER_THRESHOLD=' /etc/birdnet/birdnet.conf &>/dev/null;the
   echo "BIRDWEATHER_THRESHOLD=0.85" >> /etc/birdnet/birdnet.conf
 fi
 
+if ! grep -E '^XENO_CANTO_API_KEY=' /etc/birdnet/birdnet.conf &>/dev/null;then
+  echo '## XENO_CANTO_API_KEY lets the dashboard play reference recordings from xeno-canto.org' >> /etc/birdnet/birdnet.conf
+  echo "XENO_CANTO_API_KEY=" >> /etc/birdnet/birdnet.conf
+fi
+
 if ! grep -E '^IMAGE_PROVIDER=' /etc/birdnet/birdnet.conf &>/dev/null;then
   if grep -E '^FLICKR_API_KEY=\S+' /etc/birdnet/birdnet.conf &>/dev/null;then
     PROVIDER=FLICKR

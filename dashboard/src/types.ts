@@ -148,3 +148,23 @@ export interface Calendar {
   weeks: { week: number; start: string; recorded_days: number }[];
   species: CalendarRow[];
 }
+
+/** A recording from xeno-canto, played directly from there. */
+export interface ReferenceRecording {
+  id: string;
+  kind: 'song' | 'call' | 'drumming';
+  seconds: number;
+  country: string;
+  recordist: string;
+  license_url: string | null;
+  page_url: string;
+  audio_url: string;
+  spectrogram_url: string | null;
+}
+
+export interface ReferenceSounds {
+  status: 'ok' | 'no_key' | 'bad_key' | 'unavailable';
+  /** The species' name on xeno-canto, when it differs from BirdNET's. */
+  xc_name: string | null;
+  recordings: ReferenceRecording[];
+}

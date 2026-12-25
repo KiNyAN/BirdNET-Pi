@@ -129,6 +129,31 @@ Nothing goes through or is stored on the BirdNET-Pi, and results are only kept i
 memory until the page is reloaded. The viewing device therefore needs internet
 access; the Pi does not. Turn it off in the settings or with `info=0`.
 
+### Compare with reference sounds
+
+At the top of the same tab, *Compare the sound* (*Sammenlign lyden*) lists the station's
+own highest-confidence recording next to up to two recordings each of song, call and
+drumming from [xeno-canto](https://xeno-canto.org), where people identify the species
+and rate the quality. Only quality A is used, first from Denmark and its neighbours, then
+from Europe and then from the rest of the world. Recordings with a single kind of sound
+and no other species in the background are preferred. Each links to its page and licence.
+
+This needs a free API key:
+
+1. Create an account on xeno-canto.org and copy the key from your
+   [account page](https://xeno-canto.org/account).
+2. In BirdNET-Pi, open *Tools → Settings → Reference Sounds*, paste the key and save.
+
+The key is stored as `XENO_CANTO_API_KEY` in `/etc/birdnet/birdnet.conf` on the Pi. Never
+commit it. The Pi makes the search, so the key is not sent to the browser, and neither
+the station's position nor any recording is sent to xeno-canto. The sound itself plays
+directly from xeno-canto in the browser, and nothing is stored on the Pi. Both the Pi
+and the viewing device therefore need internet access.
+
+xeno-canto sometimes files a species under another genus than BirdNET does. The dashboard
+then uses the second part of the scientific name, but only if a single European bird
+species has it, and shows the name used on xeno-canto.
+
 ## Settings
 
 Click the ⚙ button (or press `s`) to choose and reorder panels, refresh interval,
@@ -166,6 +191,7 @@ All endpoints are read-only `GET` and send `Access-Control-Allow-Origin: *`.
 - `/api/v1/hourly?date=&min_confidence=` – 24 detection counts, one per hour
 - `/api/v1/rhythm?species=<Sci name>&from=&to=&min_confidence=` – 24 hours with `count` and `days`, the `sun`'s earliest and latest rise and set and `first_after_sunrise` (median), all in minutes
 - `/api/v1/calendar?year=&min_confidence=` – ISO weeks with `recorded_days`, and per species `week_days` and `week_counts`
+- `/api/v1/reference?species=<Sci name>` – recordings from xeno-canto to compare with; `status` is `ok`, `no_key`, `bad_key` or `unavailable`
 - `/api/v1/recordings?species=<Sci name>&date=all|YYYY-MM-DD&sort=newest|confidence&limit=&offset=` – recordings of one species, with `file_exists` for clips removed by disk cleanup
 - `POST /api/v1/recordings/delete` with JSON `{"date": "YYYY-MM-DD", "file_name": "..."}` – deletes the database row, clip and spectrogram (basic auth `birdnet` + web password, JSON content type required)
 - `/api/v1/image/<Sci name>` – bird photo (existing endpoint)

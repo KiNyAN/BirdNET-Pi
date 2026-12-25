@@ -72,6 +72,7 @@ if(isset($_GET["latitude"])){
   $image_provider = $_GET["image_provider"];
   $flickr_api_key = $_GET['flickr_api_key'];
   $flickr_filter_email = $_GET["flickr_filter_email"];
+  $xeno_canto_api_key = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['xeno_canto_api_key'] ?? '');
   $language = $_GET["language"];
   $info_site = $_GET["info_site"];
   $color_scheme = $_GET["color_scheme"];
@@ -159,6 +160,11 @@ if(isset($_GET["latitude"])){
   $contents = preg_replace("/APPRISE_WEEKLY_REPORT=.*/", "APPRISE_WEEKLY_REPORT=$apprise_weekly_report", $contents);
   $contents = preg_replace("/IMAGE_PROVIDER=.*/", "IMAGE_PROVIDER=$image_provider", $contents);
   $contents = preg_replace("/FLICKR_API_KEY=.*/", "FLICKR_API_KEY=$flickr_api_key", $contents);
+  if(preg_match("/^XENO_CANTO_API_KEY=/m", $contents)) {
+    $contents = preg_replace("/^XENO_CANTO_API_KEY=.*/m", "XENO_CANTO_API_KEY=\"$xeno_canto_api_key\"", $contents);
+  } else {
+    $contents = rtrim($contents, "\n") . "\nXENO_CANTO_API_KEY=\"$xeno_canto_api_key\"\n";
+  }
   if(strlen($language) == 2 || strlen($language) == 5){
     $contents = preg_replace("/DATABASE_LANG=.*/", "DATABASE_LANG=$language", $contents);
   }
@@ -527,6 +533,12 @@ https://discordapp.com/api/webhooks/{WebhookID}/{WebhookToken}
       <input name="flickr_api_key" type="text" size="32" value="<?php print($config['FLICKR_API_KEY']);?>"/><br>
       <label for="flickr_filter_email">Only search photos from this Flickr user: </label>
       <input name="flickr_filter_email" type="email" size="24" placeholder="myflickraccount@gmail.com" value="<?php print($config['FLICKR_FILTER_EMAIL']);?>"/><br>
+      </td></tr></table><br>
+      <table class="settingstable"><tr><td>
+      <h2>Reference Sounds</h2>
+      <p>Set your xeno-canto API key to play recordings of a species by others next to your own in the dashboard. The key is free: <a target="_blank" href="https://xeno-canto.org/account">sign in to xeno-canto and find it on your account page.</a> It is only stored on this station.</p>
+      <label for="xeno_canto_api_key">xeno-canto API Key: </label>
+      <input name="xeno_canto_api_key" id="xeno_canto_api_key" type="text" size="48" autocomplete="off" value="<?php print(htmlspecialchars($config['XENO_CANTO_API_KEY'] ?? ''));?>"/><br>
       </td></tr></table><br>
       <table class="settingstable"><tr><td>
       <h2>Localization</h2>

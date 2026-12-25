@@ -9,27 +9,21 @@ disk_used() {
   df -P "${EXTRACTED}" | tail -n1 | awk '{print $5}' | tr -d '%'
 }
 
+# The best recording of each species is only deleted by the purge-best action
+purge_recordings() {
+  python3 "$HOME/BirdNET-Pi/scripts/purge_recordings.py" "$1" \
+    --by-date "${EXTRACTED}/By_Date" \
+    --db "$HOME/BirdNET-Pi/scripts/birds.db" \
+    --exclude-file "$HOME/BirdNET-Pi/scripts/disk_check_exclude.txt" \
+    --threshold "$purge_threshold" ||
+    logger -t disk_check "Disk ${purge_threshold}% full but purge_recordings.py $1 failed; no recordings deleted."
+}
+
 if [ "$(disk_used)" -ge "$purge_threshold" ]; then
 
   case $FULL_DISK in
     purge) echo "Removing oldest data"
-        cd ${EXTRACTED}/By_Date/
-        curl localhost/views.php?view=Species%20Stats &>/dev/null
-        if ! grep -qxFe \#\#start $HOME/BirdNET-Pi/scripts/disk_check_exclude.txt; then
-            logger -t disk_check "Disk ${purge_threshold}% full but the protected-files list is missing; not purging. Open the Species Stats page once to create it."
-            exit
-        fi
-        filestodelete=$(($(find ${EXTRACTED}/By_Date/* -type f | wc -l) / $(find ${EXTRACTED}/By_Date/* -maxdepth 0 -type d | wc -l)))
-        iter=0
-        for i in */*/*; do
-            if [ $iter -ge $filestodelete ]; then
-                break
-            fi
-            if ! grep -qxFe "$i" $HOME/BirdNET-Pi/scripts/disk_check_exclude.txt; then
-                rm "$i"
-            fi
-            ((iter++))
-        done
+        purge_recordings purge
         find ~/BirdSongs/ -type d -empty -mtime +90 -delete
         find ${EXTRACTED}/By_Date/ -empty -type d -delete;;
 
@@ -48,4 +42,9 @@ if [ "$(disk_used)" -ge "$purge_threshold" ]; then
     keep) echo "Stopping Core Services"
        /usr/local/bin/stop_core_services.sh;;
   esac
+fi
+sleep 1
+# Last resort: does nothing as long as there are other recordings left to delete
+if [ "$FULL_DISK" = purge ] && [ "$(disk_used)" -ge "$purge_threshold" ]; then
+  purge_recordings purge-best
 fi

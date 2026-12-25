@@ -141,7 +141,8 @@ COLOR_SCHEME="light"
 
 #------------------------------  Disk Management  ------------------------------#
 ## FULL_DISK can be set to configure how the system reacts to a full disk
-## purge = Remove the oldest day's worth of recordings
+## purge = Remove the oldest day's worth of recordings. The best recording of
+##         each species is removed last, when no other recordings are left
 ## keep = Keep all data and 'stop_core_services.sh'
 
 FULL_DISK=purge

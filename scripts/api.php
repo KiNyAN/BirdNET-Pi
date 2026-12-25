@@ -4,6 +4,7 @@ define('__ROOT__', dirname(dirname(__FILE__)));
 require_once(__ROOT__ . '/scripts/common.php');
 require_once(__ROOT__ . '/scripts/station_health.php');
 require_once(__ROOT__ . '/scripts/activity_patterns.php');
+require_once(__ROOT__ . '/scripts/reference_sounds.php');
 
 $config = get_config();
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -277,6 +278,27 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     ["scientific_name" => $_GET['species'], "recorded_days" => (int)$recorded[0]['Days'], "months" => array_column($months, 'Month')],
     build_rhythm($rows, $config['LATITUDE'] ?? null, $config['LONGITUDE'] ?? null)
   ));
+} elseif ($requestUri === '/api/v1/reference') {
+  // Recordings of a species by others, from xeno-canto, to compare one's own with.
+  $sci_name = $_GET['species'] ?? '';
+  if (!is_string($sci_name) || !preg_match('/^[A-Z][a-z-]+ [a-z-]+$/D', $sci_name)) {
+    sendBadRequest("species must be a scientific name");
+  }
+  $key = trim((string)($config['XENO_CANTO_API_KEY'] ?? ''));
+  if ($key === '') {
+    sendJson(["status" => "no_key", "xc_name" => null, "recordings" => []]);
+    exit;
+  }
+  // Don't hold up this browser's other requests while waiting for xeno-canto.
+  session_write_close();
+  try {
+    $result = reference_sounds($sci_name, function ($query) use ($key) {
+      return reference_fetch($query, $key);
+    });
+    sendJson(array_merge(["status" => "ok"], $result));
+  } catch (ReferenceError $e) {
+    sendJson(["status" => $e->getMessage(), "xc_name" => null, "recordings" => []]);
+  }
 } elseif ($requestUri === '/api/v1/calendar') {
   // On how many days of each ISO week every species was heard.
   set_timezone();

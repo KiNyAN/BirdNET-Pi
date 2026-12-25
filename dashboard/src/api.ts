@@ -1,4 +1,4 @@
-import type { Achievements, BackupStatus, Calendar, Detection, Health, Rhythm, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
+import type { Achievements, BackupStatus, Calendar, Detection, Health, ReferenceSounds, Rhythm, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -68,6 +68,11 @@ export class Api {
   /** Activity per species and ISO week; without a year, the current one. */
   calendar(year: number | undefined, minConfidence: number) {
     return this.get<Calendar>('/api/v1/calendar', { year, min_confidence: minConfidence });
+  }
+
+  /** Recordings of a species by others, from xeno-canto; the Pi makes the search with its API key. */
+  reference(species: string) {
+    return this.get<ReferenceSounds>('/api/v1/reference', { species });
   }
 
   hourly(date: string, minConfidence: number) {

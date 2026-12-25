@@ -463,3 +463,11 @@ button:disabled { cursor: default; opacity: 0.6; }
   .title { padding-right: 5rem; }
   .clock { position: absolute; top: 0; right: 0; }
 }
+
+/* ---- Reference sounds (xeno-canto) ---- */
+.reference { margin-bottom: 1.1rem; }
+.reference h3 { margin: 0.25rem 0 0.2rem; font-size: 1.05rem; color: var(--accent); }
+.reference p { margin: 0.5rem 0 0; }
+.reference a { color: var(--accent); }
+.reference .rec-spec { cursor: default; }
+.reference-failed { color: var(--bad); }

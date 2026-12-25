@@ -1,6 +1,6 @@
 import type { Lang } from './i18n';
 
-export const ALL_WIDGETS = ['latest', 'stats', 'hourly', 'species', 'recent', 'spectrogram', 'audio'] as const;
+export const ALL_WIDGETS = ['latest', 'stats', 'hourly', 'species', 'recent', 'spectrogram', 'audio', 'health'] as const;
 export type WidgetId = (typeof ALL_WIDGETS)[number];
 
 export interface Settings {
@@ -18,7 +18,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  widgets: ['latest', 'stats', 'hourly', 'species', 'recent'],
+  widgets: ['latest', 'stats', 'hourly', 'species', 'recent', 'health'],
   refreshSeconds: 30,
   minConfidence: 0,
   theme: 'dark',
@@ -32,6 +32,12 @@ export const DEFAULTS: Settings = {
 };
 
 const STORAGE_KEY = 'birdnet-dashboard-settings';
+
+/** Panels that existed before saved settings began to include `knownWidgets`. */
+const FIRST_WIDGETS: readonly WidgetId[] = ['latest', 'stats', 'hourly', 'species', 'recent', 'spectrogram', 'audio'];
+
+/** Settings as stored; `knownWidgets` tells a panel the user has hidden from one added later. */
+type SavedSettings = Partial<Settings> & { knownWidgets?: WidgetId[] };
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -73,18 +79,22 @@ function fromUrl(search: string): Partial<Settings> {
 }
 
 export function loadSettings(): Settings {
-  let saved: Partial<Settings> = {};
+  let saved: SavedSettings = {};
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
   } catch {
     saved = {};
+  }
+  if (Array.isArray(saved.widgets)) {
+    const known = saved.knownWidgets ?? FIRST_WIDGETS;
+    saved.widgets = [...saved.widgets, ...DEFAULTS.widgets.filter((w) => !known.includes(w))];
   }
   return sanitize({ ...saved, ...fromUrl(window.location.search) });
 }
 
 export function saveSettings(s: Settings) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...s, knownWidgets: ALL_WIDGETS }));
   } catch {
     // storage may be unavailable (private mode); settings then live for this session only
   }

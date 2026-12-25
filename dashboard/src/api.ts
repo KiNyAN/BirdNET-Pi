@@ -1,4 +1,4 @@
-import type { Achievements, Detection, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
+import type { Achievements, BackupStatus, Detection, Health, SpeciesRecordings, SpeciesRow, SpeciesSummary, Summary } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -48,6 +48,16 @@ export class Api {
   /** Best detection of every species, and the possible species still missing. */
   achievements() {
     return this.get<Achievements>('/api/v1/achievements');
+  }
+
+  /** Disk space, temperature, Wi-Fi signal and age of the last recording. */
+  health() {
+    return this.get<Health>('/api/v1/health');
+  }
+
+  /** Backup status; fails on a station without the backup feature. */
+  backup() {
+    return this.get<BackupStatus>('/api/v1/backup');
   }
 
   hourly(date: string, minConfidence: number) {

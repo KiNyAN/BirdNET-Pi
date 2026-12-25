@@ -87,3 +87,27 @@ export interface SpeciesSummary {
   total_count: number;
   species: SpeciesSummaryRow[];
 }
+
+/** Condition of the station; a reading that is unavailable is null. */
+export interface Health {
+  disk: {
+    total_bytes: number;
+    free_bytes: number;
+    used_percent: number;
+    /** Usage at which old recordings are deleted ("purge") or recording stops ("stop"). */
+    threshold_percent: number;
+    when_full: 'purge' | 'stop';
+  } | null;
+  temperature_c: number | null;
+  /** null when the Pi has no Wi-Fi adapter. The percentage is only set when dBm is unknown. */
+  wifi: { connected: boolean; signal_dbm: number | null; signal_percent: number | null } | null;
+  recording: { age_seconds: number | null; source: 'recording' | 'detection' | null; length_seconds: number };
+}
+
+/** Nightly backup on the Pi and the PC's copy of it; times are Unix seconds. */
+export interface BackupStatus {
+  configured: boolean;
+  last_backup: number | null;
+  last_fetched: number | null;
+  warning: 'not_created' | 'never_fetched' | 'not_fetched' | null;
+}

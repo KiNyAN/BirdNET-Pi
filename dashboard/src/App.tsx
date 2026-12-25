@@ -2,26 +2,31 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Api } from './api';
 import { AchievementsSheet } from './components/AchievementsSheet';
 import { AllSpeciesSheet } from './components/AllSpeciesSheet';
+import { CalendarSheet } from './components/CalendarSheet';
 import { HealthWidget } from './components/HealthWidget';
 import { SettingsPanel } from './components/SettingsPanel';
-import { SpeciesSheet } from './components/SpeciesSheet';
+import { SpeciesSheet, type SpeciesTab } from './components/SpeciesSheet';
 import { AudioWidget, HourlyWidget, LatestWidget, RecentWidget, SpeciesWidget, SpectrogramWidget, StatsWidget } from './components/Widgets';
 import { localDateString } from './format';
 import { healthItems } from './health';
 import { usePolling, useNow } from './hooks';
 import { t } from './i18n';
 import { loadSettings, saveSettings, type Settings, type WidgetId } from './settings';
+import type { CalendarRow } from './types';
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [date, setDate] = useState<string>(''); // '' = follow today
-  const [selected, setSelected] = useState<{ sci: string; name: string; fromAchievements?: boolean; tab?: 'recordings' | 'info' } | null>(null);
+  const [selected, setSelected] = useState<{ sci: string; name: string; fromAchievements?: boolean; tab?: SpeciesTab } | null>(null);
   const closeSheet = useCallback(() => setSelected(null), []);
   const [showAll, setShowAll] = useState(false);
   const closeAll = useCallback(() => setShowAll(false), []);
   const [showAchievements, setShowAchievements] = useState(false);
   const closeAchievements = useCallback(() => setShowAchievements(false), []);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const closeCalendar = useCallback(() => setShowCalendar(false), []);
+  const openFromCalendar = useCallback((r: CalendarRow) => setSelected({ sci: r.scientific_name, name: r.common_name, tab: 'rhythm' }), []);
   const [dataVersion, setDataVersion] = useState(0); // bumped after a deletion to refresh all panels
   const now = useNow();
   const s = t(settings.lang);
@@ -116,6 +121,9 @@ export function App() {
           <button className="all-species-btn" onClick={() => setShowAchievements(true)} title={s.achievementsTitle} aria-label={s.achievementsTitle}>
             🏆 <span className="label">{s.achievements}</span>
           </button>
+          <button className="all-species-btn" onClick={() => setShowCalendar(true)} title={s.calendarTitle} aria-label={s.calendarTitle}>
+            📅 <span className="label">{s.calendar}</span>
+          </button>
           <span className="clock">{now.toLocaleTimeString(settings.lang === 'da' ? 'da-DK' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           {settings.showSettingsButton && (
             <button className="gear" onClick={() => setShowSettings(true)} title={s.settings} aria-label={s.settings}>
@@ -156,6 +164,18 @@ export function App() {
           childOpen={selected !== null}
           onSelect={(r, found) => setSelected({ sci: r.scientific_name, name: r.common_name, fromAchievements: true, tab: found ? 'recordings' : 'info' })}
           onClose={closeAchievements}
+        />
+      )}
+      {showCalendar && (
+        <CalendarSheet
+          api={api}
+          s={s}
+          lang={settings.lang}
+          minConfidence={minConf}
+          dataVersion={dataVersion}
+          childOpen={selected !== null}
+          onSelect={openFromCalendar}
+          onClose={closeCalendar}
         />
       )}
       {selected && (

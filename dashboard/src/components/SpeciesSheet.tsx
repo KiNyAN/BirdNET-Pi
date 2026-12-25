@@ -5,10 +5,12 @@ import type { Lang, Strings } from '../i18n';
 import type { Recording, SpeciesRecordings } from '../types';
 import { BirdImage } from './BirdImage';
 import { ConfirmDialog } from './ConfirmDialog';
+import { RhythmPanel } from './RhythmPanel';
 import { SpeciesFacts, SpeciesInfoPanel, useSpeciesInfo } from './SpeciesInfo';
 
 const PAGE = 30;
 type Sort = 'newest' | 'confidence';
+export type SpeciesTab = 'recordings' | 'rhythm' | 'info';
 
 interface Props {
   api: Api;
@@ -22,14 +24,14 @@ interface Props {
   /** Show the "About the species" tab with facts from Wikipedia/Wikidata. */
   showInfo: boolean;
   /** Tab to open on; "info" only applies when `showInfo` is on. */
-  initialTab?: 'recordings' | 'info';
+  initialTab?: SpeciesTab;
   onClose: () => void;
   onDeleted?: () => void;
 }
 
 /** Full-screen (phone) / modal (tablet, TV) list of every recording of one species. */
 export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, showImages, lang, showInfo, initialTab = 'recordings', onClose, onDeleted }: Props) {
-  const [tab, setTab] = useState<'recordings' | 'info'>(showInfo ? initialTab : 'recordings');
+  const [tab, setTab] = useState<SpeciesTab>(initialTab === 'info' && !showInfo ? 'recordings' : initialTab);
   const info = useSpeciesInfo(sci, lang, showInfo);
   const [scope, setScope] = useState<'all' | 'day'>('all');
   const [sort, setSort] = useState<Sort>('newest');
@@ -214,21 +216,28 @@ export function SpeciesSheet({ api, s, sci, commonName, day, minConfidence, show
           </button>
         </header>
 
-        {showInfo && (
-          <div className="sheet-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'recordings'} className={tab === 'recordings' ? 'active' : ''} onClick={() => setTab('recordings')}>
-              {s.recordings}
-              {meta ? ` (${meta.total})` : ''}
-            </button>
+        <div className="sheet-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'recordings'} className={tab === 'recordings' ? 'active' : ''} onClick={() => setTab('recordings')}>
+            {s.recordings}
+            {meta ? ` (${meta.total})` : ''}
+          </button>
+          <button role="tab" aria-selected={tab === 'rhythm'} className={tab === 'rhythm' ? 'active' : ''} onClick={() => setTab('rhythm')}>
+            {s.rhythm}
+          </button>
+          {showInfo && (
             <button role="tab" aria-selected={tab === 'info'} className={tab === 'info' ? 'active' : ''} onClick={() => setTab('info')}>
               {s.aboutSpecies}
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         {tab === 'info' ? (
           <div className="sheet-body">
             <SpeciesInfoPanel s={s} lang={lang} state={info} />
+          </div>
+        ) : tab === 'rhythm' ? (
+          <div className="sheet-body">
+            <RhythmPanel api={api} s={s} lang={lang} sci={sci} minConfidence={minConfidence} />
           </div>
         ) : (
         <>

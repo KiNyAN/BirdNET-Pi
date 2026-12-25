@@ -19,3 +19,10 @@ export const pct = (c: number) => `${Math.round(c * 100)}%`;
 
 /** One decimal, so records close to 100% can be told apart. */
 export const pctPrecise = (c: number, lang: string) => `${(c * 100).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+
+/** "24. dec." */
+export const dayMonth = (d: Date, lang: string) => d.toLocaleDateString(lang === 'da' ? 'da-DK' : 'en-GB', { day: 'numeric', month: 'short' });
+
+/** "december 2026" for "2026-12". */
+export const monthName = (month: string, lang: string) =>
+  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleDateString(lang === 'da' ? 'da-DK' : 'en-GB', { month: 'long', year: 'numeric' });

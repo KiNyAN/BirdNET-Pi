@@ -57,8 +57,15 @@ function reference_of_species($answer, $genus, $epithet) {
   }));
 }
 
+/** Whether there are enough recordings of a kind, each by a different person. */
 function reference_has($found, $kind) {
-  return in_array($kind, array_column($found, 'kind'), true);
+  $people = [];
+  foreach ($found as $rec) {
+    if ($rec['kind'] === $kind) {
+      $people[$rec['recordist']] = true;
+    }
+  }
+  return count($people) >= REFERENCE_PER_KIND;
 }
 
 /** Turns xeno-canto's rows into ours, leaving out those without playable sound or a known kind. */
@@ -93,6 +100,7 @@ function reference_format($rows, $area) {
       "page_url" => "https://xeno-canto.org/$id",
       "audio_url" => "https://xeno-canto.org/$id/download",
       "spectrogram_url" => reference_url($row['sono']['med'] ?? ($row['sono']['small'] ?? '')),
+      "full_spectrogram_url" => reference_url($row['sono']['large'] ?? ''),
     ];
   }
   return $out;
@@ -116,25 +124,43 @@ function reference_seconds($length) {
   return $seconds;
 }
 
-/** The best few of each kind: clean ones first, then the nearest, then those closest to 20 seconds. */
+/**
+ * The best few of each kind, preferably by different people: one person's recordings can be of the
+ * same bird, or even the same sound uploaded twice. Then clean ones come first, then people not yet
+ * used for another kind, then the nearest, then those closest to 20 seconds.
+ */
 function reference_pick($found) {
   $areas = array_keys(REFERENCE_AREAS);
-  $rank = function ($rec) use ($areas) {
-    return [$rec['clean'] ? 0 : 1, array_search($rec['area'], $areas, true), abs($rec['seconds'] - 20), (int)$rec['id']];
-  };
-  usort($found, function ($a, $b) use ($rank) {
-    return $rank($a) <=> $rank($b);
-  });
   $picked = [];
   foreach (REFERENCE_KINDS as $kind) {
     $seen = [];
-    foreach ($found as $rec) {
-      // The wider areas repeat the recordings of the nearer ones.
-      if ($rec['kind'] === $kind && !isset($seen[$rec['id']]) && count($seen) < REFERENCE_PER_KIND) {
-        $seen[$rec['id']] = true;
-        unset($rec['clean'], $rec['area']);
-        $picked[] = $rec;
+    while (count($seen) < REFERENCE_PER_KIND) {
+      $best = null;
+      $best_rank = null;
+      foreach ($found as $rec) {
+        // The wider areas repeat the recordings of the nearer ones.
+        if ($rec['kind'] !== $kind || isset($seen[$rec['id']])) {
+          continue;
+        }
+        $rank = [
+          in_array($rec['recordist'], $seen, true) ? 1 : 0,
+          $rec['clean'] ? 0 : 1,
+          in_array($rec['recordist'], array_column($picked, 'recordist'), true) ? 1 : 0,
+          array_search($rec['area'], $areas, true),
+          abs($rec['seconds'] - 20),
+          (int)$rec['id'],
+        ];
+        if ($best === null || $rank < $best_rank) {
+          $best = $rec;
+          $best_rank = $rank;
+        }
       }
+      if ($best === null) {
+        break;
+      }
+      $seen[$best['id']] = $best['recordist'];
+      unset($best['clean'], $best['area']);
+      $picked[] = $best;
     }
   }
   return $picked;

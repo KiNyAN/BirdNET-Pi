@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-title" content="FuglePi" />
     <link rel="apple-touch-icon" href="/images/bird.png" />
     <title>BirdNET-Pi dashboard</title>
-    <script type="module" crossorigin src="/dashboard/assets/index-CyzBNYb1.js"></script>
-    <link rel="stylesheet" crossorigin href="/dashboard/assets/index-BEtJu6fg.css">
+    <script type="module" crossorigin src="/dashboard/assets/index-hyRVs4K2.js"></script>
+    <link rel="stylesheet" crossorigin href="/dashboard/assets/index-BHIsoMJh.css">
   </head>
   <body>
     <div id="root"></div>

@@ -135,8 +135,10 @@ At the top of the same tab, *Compare the sound* (*Sammenlign lyden*) lists the s
 own highest-confidence recording next to up to two recordings each of song, call and
 drumming from [xeno-canto](https://xeno-canto.org), where people identify the species
 and rate the quality. Only quality A is used, first from Denmark and its neighbours, then
-from Europe and then from the rest of the world. Recordings with a single kind of sound
-and no other species in the background are preferred. Each links to its page and licence.
+from Europe and then from the rest of the world. Recordings by different people
+are preferred, then those with a single kind of sound and no other species in the background.
+A white line on the spectrogram follows the playback. xeno-canto's thumbnails show the first
+10 seconds; during playback the image turns the page every 10 seconds. Each links to its page and licence.
 
 This needs a free API key:
 

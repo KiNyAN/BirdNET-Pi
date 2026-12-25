@@ -38,6 +38,8 @@ templates/*.service
 scripts/*.txt
 scripts/*.db
 scripts/possible_species.json*
+scripts/pi_backup_status.*
+*.before-restore
 analyzing_now.txt
 apprise.txt
 body.txt

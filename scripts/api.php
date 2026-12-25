@@ -95,6 +95,8 @@ if (preg_match('#^/api/v1/image/(\S+)$#', $requestUri, $matches)) {
     ];
   }, $rows);
   sendJson(["date" => $date, "species" => $species]);
+} elseif ($requestUri === '/api/v1/backup') {
+  sendJson(get_backup_status());
 } elseif ($requestUri === '/api/v1/species/all') {
   // Summary of every species still in the database, optionally only since a date.
   $min_conf = api_float_param('min_confidence', 0.0);
@@ -383,6 +385,27 @@ function get_possible_species() {
     $sci_name = $row['scientific_name'];
     return !isset($excluded[$sci_name]) && (count($included) === 0 || isset($included[$sci_name]));
   }));
+}
+
+/** When the nightly backup (scripts/pi_backup.py) last ran and was last fetched by another computer, in Unix time. */
+function get_backup_status() {
+  $file = __ROOT__ . '/scripts/pi_backup_status.json';
+  $status = file_exists($file) ? json_decode(file_get_contents($file), true) : null;
+  if (!is_array($status)) {
+    return ["configured" => false, "last_backup" => null, "last_fetched" => null, "warning" => null];
+  }
+  $created = $status['last_backup'] ?? null;
+  $fetched = $status['last_fetched'] ?? null;
+  $older_than = function ($time, $days) {
+    return $time < time() - $days * 86400;
+  };
+  $warning = null;
+  if ($older_than($created ?? $status['installed'], 3)) {
+    $warning = 'not_created';
+  } elseif ($older_than($fetched ?? $status['installed'], 14)) {
+    $warning = $fetched === null ? 'never_fetched' : 'not_fetched';
+  }
+  return ["configured" => true, "last_backup" => $created, "last_fetched" => $fetched, "warning" => $warning];
 }
 
 /** Scientific names (as keys) in one of BirdNET-Pi's "Sci name_Common name" list files. */

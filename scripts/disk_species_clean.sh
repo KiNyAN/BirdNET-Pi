@@ -12,6 +12,12 @@ if [[ "$max_files_species" -lt 1 ]]; then
     exit 0
 fi
 
+# The exact best recording of each species is always kept (the sort below only sees whole percentages)
+best_recordings=$(python3 "$HOME/BirdNET-Pi/scripts/purge_recordings.py" list-best \
+    --by-date "$base_dir" \
+    --db "$HOME/BirdNET-Pi/scripts/birds.db" \
+    --exclude-file "$HOME/BirdNET-Pi/scripts/disk_check_exclude.txt") || exit 1
+
 # Get unique species
 bird_names=$(
     sqlite3 -readonly "$HOME"/BirdNET-Pi/scripts/birds.db <<EOF
@@ -65,6 +71,7 @@ while read -r species; do
         -not -name "*$(date -d "-1$dateformat" '+%Y-%m-%d')*" \
         -not -name "*$(date '+%Y-%m-%d')*" |
         grep -vFf "$HOME/BirdNET-Pi/scripts/disk_check_exclude.txt" |
+        grep -vxFf <(printf '%s' "$best_recordings") |
         sed "s|$species|$species_san|g" |
         sort -t'-' -k4,4nr -k1,1nr -k2,2nr -k3,3nr |
         tail -n +"$((max_files_species + 1))" |

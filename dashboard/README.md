@@ -51,8 +51,9 @@ still missing:
 - **Found** – each species with its highest-confidence detection (confidence, date
   and time) and a button that plays that recording. Every detection counts; the
   minimum confidence in the settings is ignored. A species marked *Unexpected* is
-  not on the list of possible species, so it is worth a listen. If disk cleanup has
-  removed the clip, the record is shown without a play button.
+  not on the list of possible species, so it is worth a listen. Disk cleanup
+  (`scripts/disk_check.sh`) deletes the best recording of each species last. If the
+  clip is gone anyway, the record is shown without a play button.
 - **Not found yet** – greyed out below: the species BirdNET's location model expects
   in at least one week of the year. Tap one to read about it.
 
